@@ -16,3 +16,6 @@ pnpm-debug.log*
 
 # vercel build output
 .vercel/
+
+# direnv
+.direnv/
