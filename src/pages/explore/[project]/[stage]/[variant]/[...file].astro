@@ -1,0 +1,70 @@
+---
+// One page per file and view, fetched by the file explorer (scripts/stages.ts)
+// and only used for its <pre>. Not linked from anywhere.
+import { Code } from "astro:components";
+import fs from "node:fs";
+import path from "node:path";
+
+export function getStaticPaths() {
+  // getStaticPaths is hoisted, so everything it uses has to live inside it
+  const languages: Record<string, string> = {
+    rs: "rust",
+    py: "python",
+    toml: "toml",
+    nix: "nix",
+    json: "json",
+    md: "markdown",
+    sh: "bash"
+  };
+
+  const paths: { params: Record<string, string>; props: { code: string; lang: string } }[] = [];
+  const root = "snapshots";
+
+  const walk = (dir: string, base = ""): string[] =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
+      entry.isDirectory()
+        ? walk(path.join(dir, entry.name), path.posix.join(base, entry.name))
+        : [path.posix.join(base, entry.name)]
+    );
+
+  for (const project of fs.existsSync(root) ? fs.readdirSync(root) : []) {
+    for (const stage of fs.readdirSync(path.join(root, project))) {
+      const dir = path.join(root, project, stage);
+
+      for (const file of walk(path.join(dir, "files"))) {
+        const lang = languages[path.extname(file).slice(1)] ?? "text";
+
+        paths.push({
+          params: { project, stage, variant: "full", file },
+          props: { code: fs.readFileSync(path.join(dir, "files", file), "utf8"), lang }
+        });
+      }
+
+      const diffs = path.join(dir, "diffs");
+
+      for (const file of fs.existsSync(diffs) ? walk(diffs) : []) {
+        paths.push({
+          params: { project, stage, variant: "diff", file: file.replace(/\.diff$/, "") },
+          props: { code: fs.readFileSync(path.join(diffs, file), "utf8"), lang: "diff" }
+        });
+      }
+    }
+  }
+
+  return paths;
+}
+
+const { code, lang } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>file</title>
+  </head>
+  <body>
+    <Code code={code} lang={lang as any} />
+  </body>
+</html>

@@ -17,7 +17,11 @@ import remarkProjectFile from "./src/utils/remark-project-file";
 // https://astro.build/config
 export default defineConfig({
   site: "https://puppy.fail",
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    // the explorer fragments are not pages
+    sitemap({ filter: page => !page.includes("/explore/") })
+  ],
   markdown: {
     processor: unified({
       remarkPlugins: [

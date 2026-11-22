@@ -1,17 +1,22 @@
-// Shows files of a side project as they were at a chosen stage.
+// Shows a side project's files as they were at chosen stages.
 // The files come from `snapshots/` (see scripts/snapshot-project.mjs).
 //
+// A post is split into stages with a leaf directive. Everything after it, up to
+// the next one, belongs to that stage. Text before the first directive is the
+// intro and is always shown.
+//
+//   ::stage{id=rules}
+//
+// Inside a stage, code blocks pull in a file (the block's own contents are ignored):
+//
 //   ```rust file=src/rules.rs stage=rules lines=10-45
-//   ```                 ^ the code block's own contents are ignored
-//
+//   ```
 //   ```rust file=src/rules.rs stage=rules diff
-//   ```                 shows what changed since the previous stage
+//   ```                  what changed since the previous stage
 //
-//   ```project-tree stage=rules
-//   ```                 file tree with new and modified files marked
-//
-// Options: `project=` (or `project:` in the post's frontmatter), `stage=`,
-// `lines=a-b` (a snippet, with the full file under a toggle) and `diff`.
+// `stage=` defaults to the surrounding stage and `project=` to the post's
+// `project:` frontmatter. The sidebar-free bar, the file explorer and the
+// switching live in scripts/stages.ts.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -39,176 +44,158 @@ function options(meta: string | null | undefined) {
   return result;
 }
 
-function wrap(
-  hName: string,
-  children: any[],
-  hProperties: Record<string, unknown> = {}
-) {
-  // blockquote is only a carrier, data.hName decides the html element
+// blockquote is only a carrier, data.hName decides the html element
+function wrap(hName: string, children: any[], hProperties: Record<string, unknown> = {}) {
   return { type: "blockquote", data: { hName, hProperties }, children };
 }
 
-function text(hName: string, value: string, hProperties = {}) {
+function text(hName: string, value: string) {
   return {
     type: "paragraph",
-    data: { hName, hProperties },
+    data: { hName, hProperties: {} },
     children: [{ type: "text", value }]
   };
 }
 
-function load(project: string, stage: string) {
-  const dir = path.join("snapshots", project, stage);
+function stages(project: string) {
+  const dir = path.join("snapshots", project);
 
-  if (!fs.existsSync(path.join(dir, "meta.json"))) {
+  if (!fs.existsSync(dir)) {
     throw new Error(
-      `No snapshot for ${project}/${stage}. Run \`pnpm snapshots\` (needs the project checked out, see snapshots.json).`
+      `No snapshots for ${project}. Run \`pnpm snapshots\` (needs the project checked out, see snapshots.json).`
     );
   }
 
-  return {
-    dir,
-    meta: JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8"))
-  };
-}
-
-function tree(files: { path: string; status: string }[]) {
-  const lines: string[] = [];
-  const seen = new Set<string>();
-
-  for (const file of [...files].sort((a, b) => a.path.localeCompare(b.path))) {
-    const parts = file.path.split("/");
-
-    parts.slice(0, -1).forEach((part, depth) => {
-      const key = parts.slice(0, depth + 1).join("/");
-
-      if (!seen.has(key)) {
-        seen.add(key);
-        lines.push(`${"  ".repeat(depth)}${part}/`);
-      }
-    });
-
-    const mark = { added: "+", modified: "~", same: " " }[file.status] ?? " ";
-
-    lines.push(`${"  ".repeat(parts.length - 1)}${parts.at(-1)}`.padEnd(32) + mark);
-  }
-
-  return lines.join("\n") + "\n\n+ new   ~ changed since the previous stage";
+  return fs
+    .readdirSync(dir)
+    .map(id => JSON.parse(fs.readFileSync(path.join(dir, id, "meta.json"), "utf8")))
+    .sort((a, b) => a.index - b.index);
 }
 
 export default function remarkProjectFile() {
   return (root: any, file: any) => {
-    const fallback = file?.data?.astro?.frontmatter?.project as string | undefined;
-    // the stages a post shows, so the sidebar can draw their commits
-    const used = new Map<string, Map<string, any>>();
-    const note = (project: string, meta: any) => {
-      if (!used.has(project)) used.set(project, new Map());
+    const project = file?.data?.astro?.frontmatter?.project as string | undefined;
+    const all = project ? stages(project) : [];
+    const byId = new Map(all.map(stage => [stage.id, stage]));
 
-      used.get(project)!.set(meta.id, meta);
-    };
+    // group the top level into sections, one per ::stage directive
+    const intro: any[] = [];
+    const sections: { id: string; nodes: any[] }[] = [];
 
-    visit(root, "code", (node: any, index: number | undefined, parent: any) => {
-      if (index === undefined || !parent) return;
+    for (const node of root.children) {
+      if (node.type === "leafDirective" && node.name === "stage") {
+        const id = node.attributes?.id as string | undefined;
 
-      const opts = options(node.meta);
-      const project = opts.project ?? fallback;
+        if (!project || !id || !byId.has(id)) {
+          throw new Error(`::stage{id=${id}} needs a \`project:\` in the frontmatter and a known stage`);
+        }
 
-      if (node.lang === "project-tree") {
-        const { meta } = load(project!, opts.stage);
+        sections.push({ id, nodes: [] });
+      } else {
+        (sections.at(-1)?.nodes ?? intro).push(node);
+      }
+    }
+
+    // code blocks that show a file at a stage
+    const expand = (nodes: any[], current?: string) => {
+      const holder = { type: "root", children: nodes };
+
+      visit(holder, "code", (node: any, index: number | undefined, parent: any) => {
+        if (index === undefined || !parent) return;
+
+        const opts = options(node.meta);
+
+        if (!opts.file) return;
+
+        const stage = opts.stage ?? current;
+        const meta = stage ? byId.get(stage) : undefined;
+
+        if (!project || !meta) {
+          throw new Error(`Code block with file=${opts.file} needs a project and a known stage`);
+        }
+
+        const dir = path.join("snapshots", project, meta.id);
+        const source = path.join(dir, "files", opts.file);
+
+        if (!fs.existsSync(source)) {
+          throw new Error(`${opts.file} is not in ${project}/${meta.id}`);
+        }
+
+        const full = fs.readFileSync(source, "utf8");
+        const lang = node.lang ?? languages[path.extname(opts.file).slice(1)] ?? "text";
+
+        let shown = full;
+        let caption = `${opts.file} · ${meta.title}`;
+
+        if (opts.diff) {
+          const previous = all[meta.index - 1];
+          const diffFile = path.join(dir, "diffs", `${opts.file}.diff`);
+
+          shown = fs.existsSync(diffFile)
+            ? fs.readFileSync(diffFile, "utf8")
+            : "(unchanged since the previous stage)\n";
+          caption += previous ? ` · changes since "${previous.title}"` : " · changes";
+        } else if (opts.lines) {
+          const [from, to = from] = opts.lines.split("-").map(Number);
+
+          shown = full.split("\n").slice(from - 1, to).join("\n");
+          caption += ` · lines ${from}–${to}`;
+        }
 
         parent.children[index] = wrap(
           "figure",
           [
-            text("figcaption", `project files · ${meta.title}`),
-            { type: "code", lang: "text", value: tree(meta.files) }
+            text("figcaption", caption),
+            { type: "code", lang: opts.diff ? "diff" : lang, value: shown.trimEnd() }
           ],
-          { className: ["project-file"], dataStage: opts.stage, dataProject: project }
+          { className: ["project-file"] }
         );
-        note(project!, meta);
-
-        return;
-      }
-
-      if (!opts.file) return;
-
-      if (!project || !opts.stage) {
-        throw new Error(`Code block with file=${opts.file} needs project and stage`);
-      }
-
-      const { dir, meta } = load(project, opts.stage);
-      const source = path.join(dir, "files", opts.file);
-
-      if (!fs.existsSync(source)) {
-        throw new Error(`${opts.file} is not in ${project}/${opts.stage}`);
-      }
-
-      const full: string = fs.readFileSync(source, "utf8");
-      const lang =
-        node.lang ?? languages[path.extname(opts.file).slice(1)] ?? "text";
-
-      let shown = full;
-      let caption = `${opts.file} · ${meta.title}`;
-
-      if (opts.diff) {
-        const diffFile = path.join(dir, "diffs", `${opts.file}.diff`);
-
-        shown = fs.existsSync(diffFile)
-          ? fs.readFileSync(diffFile, "utf8")
-          : "(unchanged since the previous stage)\n";
-        caption += " · changes";
-      } else if (opts.lines) {
-        const [from, to = from] = opts.lines.split("-").map(Number);
-
-        shown = full.split("\n").slice(from - 1, to).join("\n");
-        caption += ` · lines ${from}–${to}`;
-      }
-
-      const children: any[] = [
-        text("figcaption", caption),
-        { type: "code", lang: opts.diff ? "diff" : lang, value: shown.trimEnd() }
-      ];
-
-      if (opts.diff || opts.lines) {
-        children.push(
-          wrap("details", [
-            text("summary", `full file at this point (${full.split("\n").length} lines)`),
-            { type: "code", lang, value: full.trimEnd() }
-          ])
-        );
-      }
-
-      note(project, meta);
-      parent.children[index] = wrap("figure", children, {
-        className: ["project-file"],
-        dataStage: opts.stage,
-        dataProject: project
       });
+    };
+
+    if (!sections.length) {
+      expand(root.children);
+
+      return;
+    }
+
+    expand(intro);
+
+    const children = [...intro];
+
+    for (const section of sections) {
+      expand(section.nodes, section.id);
+      children.push(
+        wrap("section", section.nodes, {
+          className: ["project-stage"],
+          id: `stage-${section.id}`,
+          dataStage: section.id
+        })
+      );
+    }
+
+    // everything the bar and the explorer need, for every stage of the project
+    const data = {
+      project,
+      stages: all.map(({ id, title, rev, date, commits, files }) => ({
+        id,
+        title,
+        rev: rev.slice(0, 7),
+        date,
+        commits,
+        files
+      }))
+    };
+
+    children.push({
+      type: "paragraph",
+      data: {
+        hName: "script",
+        hProperties: { type: "application/json", id: "project-stages-data" }
+      },
+      children: [{ type: "text", value: JSON.stringify(data).replaceAll("<", "\\u003c") }]
     });
 
-    // one json blob per post for the sidebar's git graph
-    for (const [project, stages] of used) {
-      const data = {
-        project,
-        stages: [...stages.values()]
-          .sort((a, b) => a.index - b.index)
-          .map(({ id, title, rev, date, commits }) => ({
-            id,
-            title,
-            rev: rev.slice(0, 7),
-            date,
-            commits
-          }))
-      };
-
-      root.children.push({
-        type: "paragraph",
-        data: {
-          hName: "script",
-          hProperties: { type: "application/json", id: "project-graph-data" }
-        },
-        children: [
-          { type: "text", value: JSON.stringify(data).replaceAll("<", "\\u003c") }
-        ]
-      });
-    }
+    root.children = children;
   };
 }

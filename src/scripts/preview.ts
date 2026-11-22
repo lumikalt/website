@@ -36,7 +36,12 @@ function lookup(link: HTMLAnchorElement) {
   if (link.closest(".hover-preview")) return undefined;
 
   // svg anchors have an SVGAnimatedString for .href, so read the attribute
-  const url = new URL(link.getAttribute("href") ?? "", location.href);
+  const href = link.getAttribute("href") ?? "";
+
+  // links within the page, like the stage bar, are not other pages
+  if (href.startsWith("#")) return undefined;
+
+  const url = new URL(href, location.href);
 
   if (url.origin !== location.origin) return undefined;
 
