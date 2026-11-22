@@ -1,6 +1,7 @@
 import { defineConfig } from "astro/config";
 
 import mdx from "@astrojs/mdx";
+import { unified } from "@astrojs/markdown-remark";
 import remarkMath from "remark-math";
 import remarkDirective from "remark-directive";
 import rehypeKatex from "rehype-katex";
@@ -17,18 +18,18 @@ export default defineConfig({
   site: "https://puppy.fail",
   integrations: [mdx(), sitemap()],
   markdown: {
-    remarkPlugins: [remarkMath, remarkDirective, remarkDirectiveToHtml],
-    rehypePlugins: [rehypeKatex, rehypeBetterTooltips]
-  },
-  adapters: [
-    vercel({
-      imageService: true,
-      isr: {
-        expiration: 60 * 60 * 24
-      },
-      webAnalytics: {
-        enabled: true
-      }
+    processor: unified({
+      remarkPlugins: [remarkMath, remarkDirective, remarkDirectiveToHtml],
+      rehypePlugins: [rehypeKatex, rehypeBetterTooltips]
     })
-  ]
+  },
+  adapter: vercel({
+    imageService: true,
+    isr: {
+      expiration: 60 * 60 * 24
+    },
+    webAnalytics: {
+      enabled: true
+    }
+  })
 });

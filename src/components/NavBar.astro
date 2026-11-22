@@ -8,7 +8,7 @@ const blogPosts = blog
   .sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf())
   .map(post => ({
     title: post.data.title,
-    url: `/blog/${post.slug}/`
+    url: `/blog/${post.id}/`
   }));
 ---
 

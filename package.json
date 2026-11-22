@@ -11,10 +11,12 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/markdown-remark": "^7.3.10",
     "@astrojs/mdx": "latest",
     "@astrojs/rss": "latest",
     "@astrojs/sitemap": "latest",
     "@astrojs/vercel": "latest",
+    "@vercel/analytics": "latest",
     "astro": "latest",
     "autoprefixer": "latest",
     "cssnano": "latest",
@@ -23,8 +25,7 @@
     "remark-math": "latest",
     "rollup": "latest",
     "sass": "latest",
-    "sharp": "latest",
-    "@vercel/analytics": "latest"
+    "sharp": "latest"
   },
   "devDependencies": {
     "unist-util-visit": "latest"
