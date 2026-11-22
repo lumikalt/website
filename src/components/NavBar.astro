@@ -1,9 +1,11 @@
 ---
 import { getCollection } from "astro:content";
+import { getPageLinks } from "../lib/pages";
 
 const github = "https://github.com/lumikalt";
 
 const blog = await getCollection("blog");
+const previewData = await getPageLinks();
 const blogPosts = blog
   .sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf())
   .map(post => ({
@@ -31,4 +33,9 @@ const blogPosts = blog
       <li><a href={github} target="_blank" rel="noreferrer">github</a></li>
     </ul>
   </nav>
+  <script type="application/json" id="preview-data" set:html={JSON.stringify(previewData)} />
 </div>
+
+<script>
+  import "../scripts/preview";
+</script>

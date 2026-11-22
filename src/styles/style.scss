@@ -507,3 +507,70 @@ html[data-astro-transition-fallback="new"] .frame {
     }
   }
 }
+
+/* hover cards */
+
+.hover-preview {
+  position: fixed;
+  z-index: 80;
+  width: 15rem;
+  background: #0c0c0c;
+  border: 1px solid #757575;
+  box-shadow: 5px 5px #00000090;
+  font-family: "CozetteVector", monospace;
+  font-size: 20px;
+  line-height: 1.1;
+  color: $fg;
+  pointer-events: none;
+  visibility: hidden;
+
+  &.visible {
+    visibility: visible;
+    mask-size: 192px 144px;
+    -webkit-mask-size: 192px 144px;
+    image-rendering: pixelated;
+    animation: ascii-arrive 200ms steps(1, end) both;
+  }
+
+  .preview-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    background: #171717;
+    border-bottom: 1px solid #505050;
+    color: $dim;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .preview-light {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    background: $accent1;
+  }
+
+  .preview-body {
+    padding: 8px;
+  }
+
+  .preview-title {
+    display: block;
+    margin-bottom: 6px;
+    color: $heading;
+    text-shadow: $fringe-heavy;
+  }
+
+  .preview-excerpt {
+    margin: 0;
+    color: $fg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hover-preview.visible {
+    animation: none;
+    mask-image: none;
+  }
+}

@@ -1,5 +1,5 @@
 ---
-import { getCollection } from "astro:content";
+import { getPageLinks } from "../lib/pages";
 
 interface Props {
   current?: string;
@@ -7,36 +7,20 @@ interface Props {
 
 const { current = Astro.url.pathname.replace(/\/$/, "") || "/" } = Astro.props;
 
-const posts = (await getCollection("blog")).sort(
-  (a, b) => a.data.date.valueOf() - b.data.date.valueOf()
-);
+const links = await getPageLinks();
 
-const pages = [
-  { id: "/", title: "home" },
-  { id: "/about", title: "about" },
-  { id: "/blog", title: "blog" },
-  { id: "/contacts", title: "contacts" },
-  { id: "/changelog", title: "changelog" }
-];
-
-const nodes = [
-  ...pages.map(page => ({
-    id: page.id,
-    href: page.id,
-    title: page.title,
-    kind: "page"
-  })),
-  ...posts.map(post => ({
-    id: `/blog/${post.id}`,
-    href: `/blog/${post.id}/`,
-    title: post.data.title,
-    kind: "post"
-  }))
-];
+const nodes = links.map(({ id, href, title, kind }) => ({
+  id,
+  href,
+  title,
+  kind
+}));
 
 const edges = [
-  ...pages.filter(page => page.id !== "/").map(page => ["/", page.id]),
-  ...posts.map(post => ["/blog", `/blog/${post.id}`])
+  ...links
+    .filter(link => link.kind === "page" && link.id !== "/")
+    .map(link => ["/", link.id]),
+  ...links.filter(link => link.kind === "post").map(link => ["/blog", link.id])
 ];
 
 const data = { current, nodes, edges };
