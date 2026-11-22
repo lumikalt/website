@@ -24,20 +24,17 @@ html::after {
 }
 
 html::before {
-  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
-    linear-gradient(
-      90deg,
-      rgba(255, 0, 0, 0.02),
-      rgba(0, 255, 0, 0.02),
-      rgba(0, 0, 255, 0.02)
-    );
-  background-size: 100% 2px, 3px 100%;
+  background: repeating-linear-gradient(
+    to bottom,
+    #ffffff07 0,
+    #ffffff07 1px,
+    #00000018 1px,
+    #00000018 2px
+  );
 }
 
 html::after {
-  background: rgba(16, 18, 18, 0.2);
-  opacity: 0;
-  animation: flicker 0.15s infinite;
+  display: none;
 }
 
 .scan-line {
@@ -47,7 +44,7 @@ html::after {
   left: 0;
   width: 100%;
   height: 4px;
-  border-bottom: 2px solid #666;
+  border-bottom: 1px solid #555;
   animation: scan 2.8s infinite steps(48);
   z-index: 1;
 }
@@ -83,17 +80,16 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 0 20px $accent1;
-  box-shadow: 0px 0px 64px -28px $fg;
   z-index: 1;
 
   a {
-    color: $accent1;
+    color: $accent2;
     text-shadow: $accent1-shadow-light;
     transition: $q-glow;
     text-decoration: none;
 
     &:hover {
+      color: $accent1;
       text-shadow: $accent1-shadow-heavy;
       transition: $q-glow;
     }
@@ -123,13 +119,30 @@ body {
 
   nav a[href^="https://"]
   {
-    color: $accent2;
-    text-shadow: $accent2-shadow-light;
+    color: $dim;
+    text-decoration: underline double;
 
     &:hover {
-      text-shadow: $accent2-shadow-heavy;
+      color: $accent1;
     }
   }
+}
+
+/* doll.systems-style details */
+
+html {
+  scrollbar-color: #555 $bg;
+  scrollbar-width: thin;
+}
+
+::selection {
+  color: $bg;
+  background: $accent1;
+}
+
+:focus-visible {
+  outline: 1px solid $accent1;
+  outline-offset: 5px;
 }
 
 /* content */
@@ -150,7 +163,7 @@ body {
     height: 100%;
     position: absolute;
     top: 0;
-    opacity: 0.5;
+    opacity: 0.15;
     z-index: 0;
     background-attachment: fixed;
     pointer-events: none;
@@ -196,6 +209,7 @@ summary::before {
 h1,
 h2,
 h3 {
+  color: $heading;
   text-shadow: $accent1-shadow-heavy;
   font-family: "Zelda DX TT BRK", serif;
   line-height: 2rem;
@@ -218,8 +232,8 @@ li {
 }
 
 hr {
-  border: solid 1px $fg;
-  box-shadow: $accent1-shadow-light;
+  border: 0;
+  border-top: $border;
   margin-top: 32px;
   margin-bottom: 32px;
 }
@@ -229,6 +243,7 @@ hr {
 }
 
 .highlight {
+  color: $accent1;
   font-weight: bold;
   text-shadow: $accent1-shadow-heavy;
 }
