@@ -1,0 +1,84 @@
+{
+  "id": "05-simd-gather",
+  "index": 5,
+  "title": "AVX2 lanes that gather their values",
+  "rev": "4e4539045477eab408597b3b2684b2a076b2bb1d",
+  "date": "2026-11-22",
+  "commits": [
+    {
+      "sha": "4e45390",
+      "date": "2026-11-22",
+      "subject": "Add an AVX2 version with eight lanes"
+    }
+  ],
+  "files": [
+    {
+      "path": ".cargo/config.toml",
+      "status": "same"
+    },
+    {
+      "path": ".envrc",
+      "status": "same"
+    },
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "README.md",
+      "status": "same"
+    },
+    {
+      "path": "flake.nix",
+      "status": "same"
+    },
+    {
+      "path": "harness/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/data.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/environment.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/lib.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/rng.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/benches/variants.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/examples/run.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/perf.sh",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "same"
+    }
+  ]
+}

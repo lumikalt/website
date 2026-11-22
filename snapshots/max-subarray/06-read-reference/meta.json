@@ -1,0 +1,84 @@
+{
+  "id": "06-read-reference",
+  "index": 6,
+  "title": "A plain read to compare against",
+  "rev": "98e4abe108174408a0e7b9aeac7175f7b42c1aa5",
+  "date": "2026-11-22",
+  "commits": [
+    {
+      "sha": "98e4abe",
+      "date": "2026-11-22",
+      "subject": "Add a plain read to compare against"
+    }
+  ],
+  "files": [
+    {
+      "path": ".cargo/config.toml",
+      "status": "same"
+    },
+    {
+      "path": ".envrc",
+      "status": "same"
+    },
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "README.md",
+      "status": "same"
+    },
+    {
+      "path": "flake.nix",
+      "status": "same"
+    },
+    {
+      "path": "harness/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/data.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/environment.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/lib.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/rng.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/benches/variants.rs",
+      "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/examples/run.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/perf.sh",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "same"
+    }
+  ]
+}

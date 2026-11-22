@@ -1,0 +1,7 @@
+diff --git a/problems/max-subarray/cutile/.gitignore b/problems/max-subarray/cutile/.gitignore
+new file mode 100644
+index 0000000..ea8c4bf
+--- /dev/null
++++ b/problems/max-subarray/cutile/.gitignore
+@@ -0,0 +1 @@
++/target

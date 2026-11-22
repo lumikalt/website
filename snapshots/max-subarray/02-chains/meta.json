@@ -1,0 +1,76 @@
+{
+  "id": "02-chains",
+  "index": 2,
+  "title": "Independent chains, which do not help",
+  "rev": "171c513b493cd1c015029ce9b6d2660a8ac1fbe7",
+  "date": "2026-11-22",
+  "commits": [
+    {
+      "sha": "171c513",
+      "date": "2026-11-22",
+      "subject": "Run Kadane on several stretches at once"
+    }
+  ],
+  "files": [
+    {
+      "path": ".cargo/config.toml",
+      "status": "same"
+    },
+    {
+      "path": ".envrc",
+      "status": "same"
+    },
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "README.md",
+      "status": "same"
+    },
+    {
+      "path": "flake.nix",
+      "status": "same"
+    },
+    {
+      "path": "harness/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/data.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/environment.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/lib.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/rng.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/benches/variants.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "same"
+    }
+  ]
+}

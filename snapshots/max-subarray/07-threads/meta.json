@@ -1,0 +1,84 @@
+{
+  "id": "07-threads",
+  "index": 7,
+  "title": "One equal part per thread",
+  "rev": "8efe5ef0f99ec20c07a951cc355b678c8477577c",
+  "date": "2026-11-22",
+  "commits": [
+    {
+      "sha": "8efe5ef",
+      "date": "2026-11-22",
+      "subject": "Split the input across threads"
+    }
+  ],
+  "files": [
+    {
+      "path": ".cargo/config.toml",
+      "status": "same"
+    },
+    {
+      "path": ".envrc",
+      "status": "same"
+    },
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "README.md",
+      "status": "same"
+    },
+    {
+      "path": "flake.nix",
+      "status": "same"
+    },
+    {
+      "path": "harness/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/data.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/environment.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/lib.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/rng.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/benches/variants.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/examples/run.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/perf.sh",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "same"
+    }
+  ]
+}

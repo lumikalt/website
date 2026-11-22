@@ -1,0 +1,16 @@
+diff --git a/problems/max-subarray/Cargo.toml b/problems/max-subarray/Cargo.toml
+index 4ea2afe..0789456 100644
+--- a/problems/max-subarray/Cargo.toml
++++ b/problems/max-subarray/Cargo.toml
+@@ -4,10 +4,8 @@ version = "0.1.0"
+ edition.workspace = true
+ publish.workspace = true
+ 
+-[dependencies]
+-harness.workspace = true
+-
+ [dev-dependencies]
++harness.workspace = true
+ criterion.workspace = true
+ 
+ [[bench]]

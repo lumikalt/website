@@ -1,0 +1,71 @@
+diff --git a/problems/max-subarray/src/lib.rs b/problems/max-subarray/src/lib.rs
+index c21d6bb..17e40dc 100644
+--- a/problems/max-subarray/src/lib.rs
++++ b/problems/max-subarray/src/lib.rs
+@@ -116,6 +116,55 @@ fn chains<const N: usize>(input: &[i32]) -> i64 {
+     stretches.into_iter().reduce(Summary::then).unwrap().best
+ }
+ 
++/// The same chains as `chains`, reading the input without bounds checks.
++/// The checked version spends about two instructions per value on them.
++fn chains_unchecked<const N: usize>(input: &[i32]) -> i64 {
++    assert!(!input.is_empty(), "the subarray has to be non-empty");
++
++    let len = input.len() / N;
++
++    if len == 0 {
++        return kadane(input);
++    }
++
++    let base = input.as_ptr();
++
++    // SAFETY.
++    // Every index below is smaller than `N * len`, which is at most `input.len()`.
++    let read = |index: usize| unsafe { *base.add(index) };
++
++    let mut stretches: [Summary; N] = std::array::from_fn(|c| Summary::of(read(c * len)));
++
++    for i in 1..len {
++        for (c, stretch) in stretches.iter_mut().enumerate() {
++            stretch.push(read(c * len + i));
++        }
++    }
++
++    // The values left over by the division belong to the last stretch.
++    for &x in &input[N * len..] {
++        stretches[N - 1].push(x);
++    }
++
++    stretches.into_iter().reduce(Summary::then).unwrap().best
++}
++
++pub fn chains2_unchecked(input: &[i32]) -> i64 {
++    chains_unchecked::<2>(input)
++}
++
++pub fn chains4_unchecked(input: &[i32]) -> i64 {
++    chains_unchecked::<4>(input)
++}
++
++pub fn chains8_unchecked(input: &[i32]) -> i64 {
++    chains_unchecked::<8>(input)
++}
++
++pub fn chains16_unchecked(input: &[i32]) -> i64 {
++    chains_unchecked::<16>(input)
++}
++
+ pub fn chains2(input: &[i32]) -> i64 {
+     chains::<2>(input)
+ }
+@@ -139,6 +188,10 @@ pub const VARIANTS: &[Variant] = &[
+     Variant { name: "chains4", run: chains4, max_n: usize::MAX },
+     Variant { name: "chains8", run: chains8, max_n: usize::MAX },
+     Variant { name: "chains16", run: chains16, max_n: usize::MAX },
++    Variant { name: "chains2_unchecked", run: chains2_unchecked, max_n: usize::MAX },
++    Variant { name: "chains4_unchecked", run: chains4_unchecked, max_n: usize::MAX },
++    Variant { name: "chains8_unchecked", run: chains8_unchecked, max_n: usize::MAX },
++    Variant { name: "chains16_unchecked", run: chains16_unchecked, max_n: usize::MAX },
+ ];
+ 
+ #[cfg(test)]

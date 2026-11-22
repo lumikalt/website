@@ -1,0 +1,67 @@
+diff --git a/problems/max-subarray/src/lib.rs b/problems/max-subarray/src/lib.rs
+index dee2f82..17e5f53 100644
+--- a/problems/max-subarray/src/lib.rs
++++ b/problems/max-subarray/src/lib.rs
+@@ -3,6 +3,9 @@
+ //! The largest sum of a non-empty run of neighbouring values.
+ //! Every step of the write-up adds one function and one entry in `VARIANTS`.
+ 
++use std::sync::OnceLock;
++use std::sync::atomic::{AtomicUsize, Ordering};
++
+ /// One way of solving the problem.
+ pub struct Variant {
+     pub name: &'static str,
+@@ -359,6 +362,44 @@ pub fn threads_equal(input: &[i32]) -> i64 {
+     summaries.into_iter().reduce(Summary::then).unwrap().best
+ }
+ 
++/// The size of the pieces threads take from the queue, a multiple of the SIMD block.
++const PIECE: usize = 1 << 18;
++
++/// Cuts the input in many small pieces and lets every thread take the next one when it is free.
++/// A thread on a slow core simply takes fewer pieces, so nobody waits for it at the end.
++pub fn threads_queue(input: &[i32]) -> i64 {
++    assert!(!input.is_empty(), "the subarray has to be non-empty");
++
++    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
++    let pieces: Vec<&[i32]> = input.chunks(PIECE).collect();
++
++    if threads == 1 || pieces.len() < 2 {
++        return fast_summary(input).best;
++    }
++
++    let next = AtomicUsize::new(0);
++    let done: Vec<OnceLock<Summary>> = pieces.iter().map(|_| OnceLock::new()).collect();
++
++    std::thread::scope(|scope| {
++        for _ in 0..threads.min(pieces.len()) {
++            scope.spawn(|| {
++                loop {
++                    let piece = next.fetch_add(1, Ordering::Relaxed);
++
++                    if piece >= pieces.len() {
++                        break;
++                    }
++
++                    // Every piece is taken once, so this never fails.
++                    done[piece].set(fast_summary(pieces[piece])).ok();
++                }
++            });
++        }
++    });
++
++    done.into_iter().map(|piece| piece.into_inner().unwrap()).reduce(Summary::then).unwrap().best
++}
++
+ pub const VARIANTS: &[Variant] = &[
+     Variant { name: "naive", run: naive, max_n: 1 << 14 },
+     Variant { name: "kadane", run: kadane, max_n: usize::MAX },
+@@ -374,6 +415,7 @@ pub const VARIANTS: &[Variant] = &[
+     #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
+     Variant { name: "simd_gather", run: simd_gather, max_n: usize::MAX },
+     Variant { name: "threads_equal", run: threads_equal, max_n: usize::MAX },
++    Variant { name: "threads_queue", run: threads_queue, max_n: usize::MAX },
+ ];
+ 
+ #[cfg(test)]

@@ -1,0 +1,20 @@
+diff --git a/problems/max-subarray/cutile/Cargo.toml b/problems/max-subarray/cutile/Cargo.toml
+new file mode 100644
+index 0000000..77d2ea2
+--- /dev/null
++++ b/problems/max-subarray/cutile/Cargo.toml
+@@ -0,0 +1,14 @@
++[package]
++name = "max-subarray-cutile"
++version = "0.1.0"
++edition = "2024"
++publish = false
++
++[dependencies]
++cutile = "0.5.0"
++cuda-async = "0.5.0"
++cuda-core = "0.5.0"
++
++# Its own workspace, so the main one still builds on machines without CUDA.
++# This package needs CUDA 13.3 or newer and an NVIDIA GPU, see src/main.rs.
++[workspace]

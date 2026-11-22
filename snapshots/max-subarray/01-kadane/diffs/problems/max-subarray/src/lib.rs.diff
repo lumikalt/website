@@ -1,0 +1,32 @@
+diff --git a/problems/max-subarray/src/lib.rs b/problems/max-subarray/src/lib.rs
+index 7955915..d1c0b1c 100644
+--- a/problems/max-subarray/src/lib.rs
++++ b/problems/max-subarray/src/lib.rs
+@@ -30,7 +30,26 @@ pub fn naive(input: &[i32]) -> i64 {
+     best
+ }
+ 
+-pub const VARIANTS: &[Variant] = &[Variant { name: "naive", run: naive, max_n: 1 << 14 }];
++/// One pass that remembers the best sum of a run ending at the current value.
++/// At each value the run either continues or starts over here, whichever is bigger.
++pub fn kadane(input: &[i32]) -> i64 {
++    assert!(!input.is_empty(), "the subarray has to be non-empty");
++
++    let mut best = input[0] as i64;
++    let mut ending_here = best;
++
++    for &x in &input[1..] {
++        ending_here = (x as i64).max(ending_here + x as i64);
++        best = best.max(ending_here);
++    }
++
++    best
++}
++
++pub const VARIANTS: &[Variant] = &[
++    Variant { name: "naive", run: naive, max_n: 1 << 14 },
++    Variant { name: "kadane", run: kadane, max_n: usize::MAX },
++];
+ 
+ #[cfg(test)]
+ mod tests {

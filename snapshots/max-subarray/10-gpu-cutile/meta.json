@@ -1,0 +1,100 @@
+{
+  "id": "10-gpu-cutile",
+  "index": 10,
+  "title": "The summary reduction on the GPU in cuTile Rust",
+  "rev": "25afee0f3ace6c0f3f93ab9301bbdd312b4a875a",
+  "date": "2026-11-22",
+  "commits": [
+    {
+      "sha": "25afee0",
+      "date": "2026-11-22",
+      "subject": "Add a cuTile Rust version of the summary reduction"
+    }
+  ],
+  "files": [
+    {
+      "path": ".cargo/config.toml",
+      "status": "same"
+    },
+    {
+      "path": ".envrc",
+      "status": "same"
+    },
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "README.md",
+      "status": "same"
+    },
+    {
+      "path": "flake.nix",
+      "status": "same"
+    },
+    {
+      "path": "harness/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/data.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/environment.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/lib.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/rng.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/benches/variants.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/cuda/max_subarray.cu",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/cutile/.gitignore",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/cutile/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/cutile/src/main.rs",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/examples/run.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/perf.sh",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/lib.rs",
+      "status": "same"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "same"
+    }
+  ]
+}
