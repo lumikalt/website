@@ -70,7 +70,6 @@ body {
   width: 360px;
   height: 100%;
   background-color: $bgitem;
-  border-left: $border;
   font-family: "CozetteVector", monospace;
   color: $fg;
   z-index: 1;
@@ -261,8 +260,6 @@ hr {
     min-width: unset;
     width: 100%;
     height: 300px;
-    border: 0;
-    border-top: $border;
   }
 }
 
@@ -298,12 +295,9 @@ hr {
 
 $dissolve-time: 320ms;
 
-.frame {
-  view-transition-name: frame;
-}
-
-.nav-bar {
-  view-transition-name: nav;
+// without this the hidden cells show the browser's white canvas
+html {
+  background: $bg;
 }
 
 ::view-transition {
@@ -311,18 +305,9 @@ $dissolve-time: 320ms;
   background: $bg;
 }
 
+// the whole page dissolves, sidebar included
 ::view-transition-old(root),
-::view-transition-old(nav) {
-  display: none;
-}
-
-::view-transition-new(root),
-::view-transition-new(nav) {
-  animation: none;
-}
-
-::view-transition-old(frame),
-::view-transition-new(frame) {
+::view-transition-new(root) {
   mask-size: 192px 144px;
   mask-repeat: repeat;
   -webkit-mask-size: 192px 144px;
@@ -331,29 +316,29 @@ $dissolve-time: 320ms;
   mix-blend-mode: normal;
 }
 
-::view-transition-old(frame) {
+::view-transition-old(root) {
   animation: ascii-depart $dissolve-time steps(1, end) both;
 }
 
-::view-transition-new(frame) {
+::view-transition-new(root) {
   animation: ascii-arrive $dissolve-time steps(1, end) both;
 }
 
 /* browsers without native view transitions */
-html[data-astro-transition-fallback="old"] .frame {
+html[data-astro-transition-fallback="old"] body {
   animation: ascii-depart 160ms steps(1, end) both;
   mask-size: 192px 144px;
 }
 
-html[data-astro-transition-fallback="new"] .frame {
+html[data-astro-transition-fallback="new"] body {
   animation: ascii-arrive $dissolve-time steps(1, end) both;
   mask-size: 192px 144px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(frame),
-  ::view-transition-new(frame),
-  html[data-astro-transition-fallback] .frame {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  html[data-astro-transition-fallback] body {
     animation: none;
     mask-image: none;
   }
