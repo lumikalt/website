@@ -13,7 +13,7 @@ interface GraphNode {
   id: string;
   href: string;
   title: string;
-  kind: "page" | "post";
+  kind: "page" | "post" | "external";
   x: number;
   y: number;
   vx: number;
@@ -29,10 +29,14 @@ interface GraphData {
 }
 
 const svgNs = "http://www.w3.org/2000/svg";
-const radius = { current: 6, normal: 4, hit: 15 };
+// ring is the outline shape around the core, hit is the pointer target
+const size = { core: 2, ring: 8, halo: 11, hit: 15 };
+const labelHeight = 14;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-let dispose: (() => void) | undefined;
+let mounted:
+  | { container: HTMLElement; setCurrent: () => void; dispose: () => void }
+  | undefined;
 
 function element<K extends keyof SVGElementTagNameMap>(
   tag: K,
@@ -47,17 +51,27 @@ function element<K extends keyof SVGElementTagNameMap>(
   return el;
 }
 
-// pages are squares, posts are circles, and the current page is lavender via css
-function shape(node: GraphNode, size: number) {
+// the outline around a node: pages are squares, posts circles and everything else diamonds
+function outline(node: GraphNode, half: number, className: string) {
   if (node.kind === "post") {
-    return element("circle", { r: size });
+    return element("circle", { class: className, r: half });
+  }
+
+  if (node.kind === "external") {
+    const d = half * 1.3;
+
+    return element("polygon", {
+      class: className,
+      points: `0,${-d} ${d},0 0,${d} ${-d},0`
+    });
   }
 
   return element("rect", {
-    x: -size,
-    y: -size,
-    width: size * 2,
-    height: size * 2
+    class: className,
+    x: -half,
+    y: -half,
+    width: half * 2,
+    height: half * 2
   });
 }
 
@@ -101,22 +115,41 @@ function mount(container: HTMLElement) {
   });
 
   const nodeEls = new Map<string, SVGAElement>();
+  const labelEls = new Map<string, SVGTextElement>();
 
   for (const node of nodes) {
-    const isCurrent = node.id === data.current;
     const link = element("a", {
-      class: `graph-node${isCurrent ? " current" : ""}`,
+      class: "graph-node",
       href: node.href,
       "aria-label": `Open ${node.title}`,
       "data-kind": node.kind
     });
 
-    const label = element("text", { x: 12, y: 5 });
+    if (node.kind === "external") {
+      link.setAttribute("target", "_blank");
+      link.setAttribute("rel", "noreferrer");
+    }
+
+    const label = element("text", {
+      class: "node-label",
+      x: 0,
+      y: size.ring + 14,
+      "text-anchor": "middle"
+    });
 
     label.textContent = node.title;
+    labelEls.set(node.id, label);
     link.append(
-      element("circle", { class: "node-hit-area", r: radius.hit }),
-      shape(node, isCurrent ? radius.current : radius.normal),
+      element("circle", { class: "node-hit-area", r: size.hit }),
+      outline(node, size.halo, "node-halo"),
+      outline(node, size.ring, "node-ring"),
+      element("rect", {
+        class: "node-core",
+        x: -size.core,
+        y: -size.core,
+        width: size.core * 2,
+        height: size.core * 2
+      }),
       label
     );
     nodeLayer.append(link);
@@ -126,9 +159,86 @@ function mount(container: HTMLElement) {
   let width = 0;
   let height = 0;
 
+  // leave room for the ring, and for the label below the node
+  const limitX = (x: number) => Math.max(24, Math.min(width - 24, x));
+  const limitY = (y: number) => Math.max(24, Math.min(height - 36, y));
+
   const clamp = (node: GraphNode) => {
-    node.x = Math.max(16, Math.min(width - 16, node.x));
-    node.y = Math.max(16, Math.min(height - 16, node.y));
+    node.x = limitX(node.x);
+    node.y = limitY(node.y);
+  };
+
+  const labelWidths = new Map<string, number>();
+
+  const measure = () => {
+    for (const node of nodes) {
+      const label = labelEls.get(node.id)!;
+
+      labelWidths.set(
+        node.id,
+        label.getComputedTextLength?.() || node.title.length * 8
+      );
+    }
+  };
+
+  // greedy by priority: a label is hidden when it would touch another label or node
+  const layoutLabels = () => {
+    const rank = (node: GraphNode) => {
+      const el = nodeEls.get(node.id)!;
+
+      return (
+        (el.classList.contains("focused") ? 8 : 0) +
+        (el.classList.contains("current") ? 4 : 0) +
+        (el.classList.contains("linked") ? 2 : 0)
+      );
+    };
+
+    type Box = { x0: number; y0: number; x1: number; y1: number };
+    const hits = (a: Box, b: Box) =>
+      a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+
+    const nodeBoxes = new Map<string, Box>(
+      nodes.map(node => [
+        node.id,
+        {
+          x0: node.x - size.halo,
+          y0: node.y - size.halo,
+          x1: node.x + size.halo,
+          y1: node.y + size.halo
+        }
+      ])
+    );
+    const placed: Box[] = [];
+
+    [...nodes]
+      .sort((a, b) => rank(b) - rank(a))
+      .forEach(node => {
+        const w = (labelWidths.get(node.id) ?? 0) + 4;
+        // slide the label sideways rather than letting it clip at the edge
+        const cx = Math.max(w / 2 + 2, Math.min(width - w / 2 - 2, node.x));
+        const box = {
+          x0: cx - w / 2,
+          y0: node.y + size.ring + 2,
+          x1: cx + w / 2,
+          y1: node.y + size.ring + 2 + labelHeight
+        };
+
+        labelEls.get(node.id)!.setAttribute("x", String(Math.round(cx - node.x)));
+
+        const clear =
+          box.y1 <= height &&
+          !placed.some(other => hits(box, other)) &&
+          !nodes.some(
+            other => other !== node && hits(box, nodeBoxes.get(other.id)!)
+          );
+
+        // the focused label is always shown
+        const show = clear || rank(node) >= 8;
+
+        labelEls.get(node.id)!.classList.toggle("hidden", !show);
+
+        if (show) placed.push(box);
+      });
   };
 
   const paint = () => {
@@ -149,6 +259,8 @@ function mount(container: HTMLElement) {
           `translate(${Math.round(node.x)} ${Math.round(node.y)})`
         );
     }
+
+    layoutLabels();
   };
 
   // keeps posts and pages loosely grouped
@@ -207,13 +319,13 @@ function mount(container: HTMLElement) {
       .force(
         "link",
         forceLink(edges as any)
-          .distance(Math.min(140, side * 0.28))
+          .distance(Math.min(150, side * 0.38))
           .strength(0.25)
       )
-      .force("charge", forceManyBody().strength(-Math.min(240, side * side * 0.0008)))
-      .force("collide", forceCollide(34).strength(0.8))
-      .force("x", forceX(width / 2).strength(0.035))
-      .force("y", forceY(height / 2).strength(0.045))
+      .force("charge", forceManyBody().strength(-Math.min(600, side * side * 0.0035)))
+      .force("collide", forceCollide(42).strength(0.8))
+      .force("x", forceX(width / 2).strength(0.05))
+      .force("y", forceY(height / 2).strength(0.02))
       .force("clusters", clusters as any);
   };
 
@@ -232,8 +344,15 @@ function mount(container: HTMLElement) {
     paint();
   });
 
+  measure();
+  // the pixel font changes label widths once it loads
+  void document.fonts?.ready.then(() => {
+    measure();
+    layoutLabels();
+  });
+
   resize();
-  simulation.tick(40);
+  simulation.tick(200);
   paint();
   settle();
 
@@ -263,6 +382,8 @@ function mount(container: HTMLElement) {
       el.classList.toggle("focused", other.id === node?.id);
       el.classList.toggle("linked", Boolean(linked?.has(other.id)));
     }
+
+    layoutLabels();
   };
 
   for (const node of nodes) {
@@ -286,8 +407,8 @@ function mount(container: HTMLElement) {
           node.fy = node.y;
         })
         .on("drag", (event, node) => {
-          node.fx = Math.max(16, Math.min(width - 16, event.x));
-          node.fy = Math.max(16, Math.min(height - 16, event.y));
+          node.fx = limitX(event.x);
+          node.fy = limitY(event.y);
 
           if (reducedMotion.matches) {
             simulation.tick();
@@ -332,30 +453,49 @@ function mount(container: HTMLElement) {
     settle();
   });
 
-  return () => {
-    simulation.stop();
-    observer.disconnect();
+  // the graph lives in a persisted element, so the current page changes under it
+  const setCurrent = () => {
+    const id = location.pathname.replace(/\/$/, "") || "/";
+
+    for (const node of nodes) {
+      nodeEls.get(node.id)!.classList.toggle("current", node.id === id);
+    }
+
+    layoutLabels();
+  };
+
+  setCurrent();
+
+  return {
+    setCurrent,
+    dispose: () => {
+      simulation.stop();
+      observer.disconnect();
+    }
   };
 }
 
 function init() {
-  dispose?.();
-  dispose = undefined;
-
   const container = document.querySelector<HTMLElement>(".link-graph");
+
+  // a persisted graph survives navigation, only the current page changes
+  if (mounted && container === mounted.container) {
+    mounted.setCurrent();
+
+    return;
+  }
+
+  mounted?.dispose();
+  mounted = undefined;
 
   if (!container) return;
 
   try {
-    dispose = mount(container);
+    mounted = { container, ...mount(container) };
   } catch (error) {
     console.error(error);
     container.querySelector<HTMLElement>(".graph-fallback")!.hidden = false;
   }
 }
 
-document.addEventListener("astro:before-swap", () => {
-  dispose?.();
-  dispose = undefined;
-});
 document.addEventListener("astro:page-load", init);

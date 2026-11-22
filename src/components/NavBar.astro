@@ -1,40 +1,14 @@
 ---
-import { getCollection } from "astro:content";
+import Graph from "./Graph.astro";
 import { getPageLinks } from "../lib/pages";
 
-const github = "https://github.com/lumikalt";
-
-const blog = await getCollection("blog");
 const previewData = await getPageLinks();
-const blogPosts = blog
-  .sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf())
-  .map(post => ({
-    title: post.data.title,
-    url: `/blog/${post.id}/`
-  }));
 ---
 
-<div class="nav-bar">
-  <nav>
-    <a href="/" target="_self">~</a>/
-
-    <ul>
-      <li><a href="/about" target="_self">about</a></li>
-      <li><a href="/blog" target="_self">blog</a></li>
-      <ul>
-        {
-          blogPosts.map(post => (
-            <li class="depth-2"><a href={post.url} target="_self">{post.title}</a></li>
-          ))
-        }
-      </ul>
-      <li><a href="/contacts" target="_self">contacts</a></li>
-      <li><a href="/changelog" target="_self">changelog</a></li>
-      <li><a href={github} target="_blank" rel="noreferrer">github</a></li>
-    </ul>
-  </nav>
+<aside class="nav-bar" transition:persist="nav">
+  <Graph />
   <script type="application/json" id="preview-data" set:html={JSON.stringify(previewData)} />
-</div>
+</aside>
 
 <script>
   import "../scripts/preview";

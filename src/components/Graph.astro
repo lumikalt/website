@@ -1,32 +1,32 @@
 ---
 import { getPageLinks } from "../lib/pages";
 
-interface Props {
-  current?: string;
-}
 
-const { current = Astro.url.pathname.replace(/\/$/, "") || "/" } = Astro.props;
 
 const links = await getPageLinks();
 
-const nodes = links.map(({ id, href, title, kind }) => ({
-  id,
-  href,
-  title,
-  kind
-}));
+const nodes = [
+  ...links.map(({ id, href, title, kind }) => ({ id, href, title, kind })),
+  {
+    id: "github",
+    href: "https://github.com/lumikalt",
+    title: "github",
+    kind: "external"
+  }
+];
 
 const edges = [
+  ["/", "github"],
   ...links
     .filter(link => link.kind === "page" && link.id !== "/")
     .map(link => ["/", link.id]),
   ...links.filter(link => link.kind === "post").map(link => ["/blog", link.id])
 ];
 
-const data = { current, nodes, edges };
+const data = { nodes, edges };
 ---
 
-<div class="link-graph" data-current={current}>
+<div class="link-graph">
   <script type="application/json" data-graph-data set:html={JSON.stringify(data)} />
   <svg role="group" aria-label="Page connections"></svg>
   <ul class="graph-fallback">
