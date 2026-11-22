@@ -1,0 +1,104 @@
+{
+  "id": "final",
+  "title": "Where it ended up",
+  "rev": "52607aff66548989a598af4fb8ca260b60a092bf",
+  "date": "2026-11-15",
+  "files": [
+    {
+      "path": ".envrc",
+      "status": "same"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "flake.nix",
+      "status": "same"
+    },
+    {
+      "path": "ruff.toml",
+      "status": "same"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "same"
+    },
+    {
+      "path": "src/compare.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/dataset.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/expedition.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/learned.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/loadout.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/predict.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/rules.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/sim.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/types.rs",
+      "status": "same"
+    },
+    {
+      "path": "tools/seed_table.py",
+      "status": "added"
+    },
+    {
+      "path": "tools/teacher_flag.py",
+      "status": "modified"
+    },
+    {
+      "path": "tools/teacher_prompts.py",
+      "status": "same"
+    },
+    {
+      "path": "tools/teacher_score.py",
+      "status": "same"
+    },
+    {
+      "path": "train/data.py",
+      "status": "modified"
+    },
+    {
+      "path": "train/export.py",
+      "status": "same"
+    },
+    {
+      "path": "train/model.py",
+      "status": "modified"
+    },
+    {
+      "path": "train/train.py",
+      "status": "modified"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+diff --git a/src/compare.rs b/src/compare.rs
+index a6a4bad..c90fc4f 100644
+--- a/src/compare.rs
++++ b/src/compare.rs
+@@ -17,7 +17,7 @@ pub fn run(fights: u32, seeds: u32, cap: f32) {
+                 let play = match mode {
+                     None => sim::play(0, &policy, fights, &mut rng, None, None, false),
+                     Some(cap) => {
+-                        let mut system = rules::RuleSystem::new(rules::default_rules());
++                        let mut system = rules::arena_system();
+                         sim::play(0, &policy, fights, &mut rng, Some(&mut |e| system.observe(e)), cap, false)
+                     }
+                 };
+@@ -56,7 +56,7 @@ pub fn grind(fights: u32, seeds: u32) {
+             let (mut poison, mut reached, mut tenth, mut tenth_n) = (0.0, 0, 0.0, 0);
+             for seed in 1..=seeds {
+                 let events = sim::run(0, &policy, fights, &mut StdRng::seed_from_u64(seed as u64));
+-                let encounter = cap.map(|max| rules::EncounterCap { end_verbs: rules::ENCOUNTER_ENDS, max });
++                let encounter = cap.map(|max| rules::EncounterCap { max, ..rules::ARENA_CAP });
+                 let mut system = rules::RuleSystem::new(rules::default_rules()).with_encounter_cap(encounter);
+                 let mut grants = 0;
+                 for e in &events {
+@@ -99,7 +99,7 @@ pub fn costs(fights: u32, seeds: u32) {
+             let mut sum = [0.0f32; 3]; // hp paid per fight, deaths, ticks
+             for seed in 1..=seeds {
+                 let mut rng = StdRng::seed_from_u64(seed as u64);
+-                let mut system = rules::RuleSystem::new(rules::default_rules());
++                let mut system = rules::arena_system();
+                 let keep_cost_down = mode == Some(true);
+                 let mut filtered = |e: &crate::types::Event| {
+                     let mut skills = system.observe(e);

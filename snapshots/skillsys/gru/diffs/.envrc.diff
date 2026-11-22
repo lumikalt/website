@@ -1,0 +1,7 @@
+diff --git a/.envrc b/.envrc
+new file mode 100644
+index 0000000..3550a30
+--- /dev/null
++++ b/.envrc
+@@ -0,0 +1 @@
++use flake

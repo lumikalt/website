@@ -1,0 +1,7 @@
+diff --git a/ruff.toml b/ruff.toml
+new file mode 100644
+index 0000000..f11cf63
+--- /dev/null
++++ b/ruff.toml
+@@ -0,0 +1 @@
++line-length = 120

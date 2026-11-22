@@ -1,0 +1,17 @@
+diff --git a/src/types.rs b/src/types.rs
+index d428943..f50b4a1 100644
+--- a/src/types.rs
++++ b/src/types.rs
+@@ -34,6 +34,12 @@ impl Counter {
+         self.last_t = e.t;
+         self.ctx_seen.extend(e.ctx.iter().cloned());
+     }
++
++    /// `rate` decayed forward to tick `t`, without recording an event.
++    pub fn rate_at(&self, t: u64, half_life: f32) -> f32 {
++        let dt = t.saturating_sub(self.last_t) as f32;
++        self.rate * 0.5f32.powf(dt / half_life)
++    }
+ }
+ 
+ #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]

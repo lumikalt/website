@@ -1,0 +1,13 @@
+diff --git a/src/main.rs b/src/main.rs
+index 01ffe54..468773e 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -69,7 +69,7 @@ fn main() -> std::io::Result<()> {
+ 
+     for (actor, policy) in sim::policies().iter().enumerate() {
+         let events = sim::run(actor as u32, policy, fights, &mut rng);
+-        let mut system = rules::RuleSystem::new(rules::default_rules()).with_rate_cap(rate_cap);
++        let mut system = rules::arena_system().with_rate_cap(rate_cap);
+ 
+         println!("\n== {} ({} events)", policy.name, events.len());
+         for e in &events {

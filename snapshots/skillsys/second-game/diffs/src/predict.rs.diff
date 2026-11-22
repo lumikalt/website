@@ -1,0 +1,49 @@
+diff --git a/src/predict.rs b/src/predict.rs
+index 7ef8aa2..a27e5b6 100644
+--- a/src/predict.rs
++++ b/src/predict.rs
+@@ -1,9 +1,10 @@
+ use crate::{
+     learned::{Learned, LearnedSystem},
+     rules, sim,
++    types::Skill,
+ };
+ use rand::{SeedableRng, rngs::StdRng};
+-use std::collections::BTreeSet;
++use std::collections::BTreeMap;
+ 
+ /// Plays one of the named bots and shows what the rule System and the trained model each grant.
+ /// Needs `logs/skillnet.onnx` and `logs/skillnet.vocab.json` from `python train/export.py`.
+@@ -15,20 +16,26 @@ pub fn run(policy: &str, fights: u32, seed: u64) -> Result<(), Box<dyn std::erro
+     let mut rules = rules::RuleSystem::new(rules::default_rules());
+ 
+     println!("== {} ({} events)", policy.name, events.len());
+-    let (mut by_rules, mut by_model) = (BTreeSet::new(), BTreeSet::new());
++    // Skills are compared by effect, subject and tier. The model does not name a context
++    // qualifier yet, so "Poison Survivor (Low Hp)" and "Poison Survivor" count as the same skill.
++    let key = |s: &Skill| (s.effect, s.subject[0].clone(), s.tier);
++    let (mut by_rules, mut by_model) = (BTreeMap::new(), BTreeMap::new());
+     for e in &events {
+         for skill in rules.observe(e) {
+             println!("  t={:<5} rules  {}", e.t, skill.name());
+-            by_rules.insert(skill.name());
++            by_rules.insert(key(&skill), skill.name());
+         }
+         for skill in learned.observe(e)? {
+             println!("  t={:<5} model  {}", e.t, skill.name());
+-            by_model.insert(skill.name());
++            by_model.insert(key(&skill), skill.name());
+         }
+     }
+-    let both = by_rules.intersection(&by_model).count();
++    let both = by_rules.keys().filter(|k| by_model.contains_key(*k)).count();
++    let only = |a: &BTreeMap<_, String>, b: &BTreeMap<_, String>| -> Vec<String> {
++        a.iter().filter(|(k, _)| !b.contains_key(*k)).map(|(_, n)| n.clone()).collect()
++    };
+     println!("\nrules granted {}, model granted {}, both {both}", by_rules.len(), by_model.len());
+-    println!("model missed: {:?}", by_rules.difference(&by_model).collect::<Vec<_>>());
+-    println!("model added:  {:?}", by_model.difference(&by_rules).collect::<Vec<_>>());
++    println!("model missed: {:?}", only(&by_rules, &by_model));
++    println!("model added:  {:?}", only(&by_model, &by_rules));
+     Ok(())
+ }

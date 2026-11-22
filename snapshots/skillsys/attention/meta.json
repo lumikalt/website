@@ -1,0 +1,64 @@
+{
+  "id": "attention",
+  "title": "Counter features and attention",
+  "rev": "165a0842aa332d45b30a28c5530675431a4e433f",
+  "date": "2026-11-13",
+  "files": [
+    {
+      "path": ".envrc",
+      "status": "same"
+    },
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "flake.nix",
+      "status": "same"
+    },
+    {
+      "path": "ruff.toml",
+      "status": "same"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "same"
+    },
+    {
+      "path": "src/dataset.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/main.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/rules.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/sim.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/types.rs",
+      "status": "same"
+    },
+    {
+      "path": "train/data.py",
+      "status": "modified"
+    },
+    {
+      "path": "train/model.py",
+      "status": "modified"
+    },
+    {
+      "path": "train/train.py",
+      "status": "modified"
+    }
+  ]
+}

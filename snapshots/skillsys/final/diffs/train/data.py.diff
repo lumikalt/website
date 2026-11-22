@@ -1,0 +1,72 @@
+diff --git a/train/data.py b/train/data.py
+index c026d04..0b3246d 100644
+--- a/train/data.py
++++ b/train/data.py
+@@ -10,6 +10,7 @@ import torch
+ EFFECTS = ["Resist", "Amplify", "CostDown", "Trigger"]
+ N_TIERS = 3
+ IGNORE = -100  # target value the losses skip
++FEATS_PER_SLOT = 4  # log count, count / 100, log rate, counted this event; must match src/learned.rs
+ HALF_LIFE = 200.0  # ticks; must match `HALF_LIFE` in src/rules.rs
+ 
+ 
+@@ -34,9 +35,12 @@ def load(path):
+         return [json.loads(line) for line in f]
+ 
+ 
+-def counter_table(events, verb, tag, ctx_ids):
++def counter_table(events, verb, tag, ctx_ids, cap=None):
+     """Every counter the character has (a (verb, tag, context) column), and its count and decayed
+-    rate after each event. Context 0 means "any context"; 1 + i is the i-th context tag."""
++    rate after each event. Context 0 means "any context"; 1 + i is the i-th context tag.
++
++    `cap` is the encounter cap the Rust side counted with (`start_verbs`, `end_verbs`, `max`): within one
++    encounter a counter counts at most `max` events."""
+     columns = {}  # (verb, tag, ctx) -> column
+     touched = []  # per event, the columns it updates
+     for i, e in enumerate(events):
+@@ -44,13 +48,21 @@ def counter_table(events, verb, tag, ctx_ids):
+         touched.append([columns.setdefault(k, len(columns)) for k in keys])
+     n, k = len(events), len(columns)
+     count, rate, last = np.zeros(k), np.zeros(k), np.zeros(k)
++    in_encounter = np.zeros(k)
+     cnt_out, rate_out = np.zeros((n, k), np.float32), np.zeros((n, k), np.float32)
+     for i, e in enumerate(events):
+         t = e["t"]
++        if cap and e["verb"] in cap["start_verbs"]:
++            in_encounter[:] = 0
+         for c in touched[i]:
++            if cap and in_encounter[c] >= cap["max"]:
++                continue
++            in_encounter[c] += 1
+             rate[c] = rate[c] * 0.5 ** ((t - last[c]) / HALF_LIFE) + 1.0
+             count[c] += 1
+             last[c] = t
++        if cap and e["verb"] in cap["end_verbs"]:
++            in_encounter[:] = 0
+         cnt_out[i] = count
+         rate_out[i] = rate * 0.5 ** ((t - last) / HALF_LIFE)
+     key_verb, key_tag, key_ctx = (torch.tensor([key[j] for key in columns]) for j in range(3))
+@@ -73,15 +85,17 @@ def encode(bot, vocab):
+             ctx[i, ctx_ids[c]] = 1.0
+     mag = torch.tensor([e["mag"] for e in events]).unsqueeze(-1) / 25.0
+ 
+-    # Counter features per event: log count, count / 100 and log rate, for the (verb, tag) counter
++    # Counter features per event: log count, count / 100, log rate and whether the event counted, for the (verb, tag) counter
+     # and again for each context it was seen in (zeros for contexts the event did not carry).
+-    feat = torch.zeros(n, 3 * (1 + len(vocab.ctx)))
++    feat = torch.zeros(n, FEATS_PER_SLOT * (1 + len(vocab.ctx)))
+     for i, f in enumerate(bot["features"]):
+         slots = [(0, f["any"])] + [(1 + ctx_ids[c], v) for c, v in f["ctx"].items()]
+-        for s, (count, rate) in slots:
+-            feat[i, 3 * s : 3 * s + 3] = torch.tensor([math.log1p(count), count / 100, math.log1p(rate)])
++        for s, (count, rate, counted) in slots:
++            feat[i, FEATS_PER_SLOT * s : FEATS_PER_SLOT * (s + 1)] = torch.tensor(
++                [math.log1p(count), count / 100, math.log1p(rate), counted]
++            )
+ 
+-    key_verb, key_tag, key_ctx, cnt, rate = counter_table(events, verb, tag, ctx_ids)
++    key_verb, key_tag, key_ctx, cnt, rate = counter_table(events, verb, tag, ctx_ids, bot.get("encounter"))
+ 
+     # Several skills can be earned by one event, so effect and tier are per-effect targets.
+     grant = torch.zeros(n)

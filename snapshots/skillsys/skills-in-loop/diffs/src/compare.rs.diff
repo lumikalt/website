@@ -1,0 +1,51 @@
+diff --git a/src/compare.rs b/src/compare.rs
+index 2cdfb82..a6a4bad 100644
+--- a/src/compare.rs
++++ b/src/compare.rs
+@@ -15,10 +15,10 @@ pub fn run(fights: u32, seeds: u32, cap: f32) {
+             for seed in 1..=seeds {
+                 let mut rng = StdRng::seed_from_u64(seed as u64);
+                 let play = match mode {
+-                    None => sim::play(0, &policy, fights, &mut rng, None, None),
++                    None => sim::play(0, &policy, fights, &mut rng, None, None, false),
+                     Some(cap) => {
+                         let mut system = rules::RuleSystem::new(rules::default_rules());
+-                        sim::play(0, &policy, fights, &mut rng, Some(&mut |e| system.observe(e)), cap)
++                        sim::play(0, &policy, fights, &mut rng, Some(&mut |e| system.observe(e)), cap, false)
+                     }
+                 };
+                 let deaths = play.events.iter().filter(|e| e.verb == "died_to").count();
+@@ -87,3 +87,33 @@ pub fn grind(fights: u32, seeds: u32) {
+         println!();
+     }
+ }
++
++/// With action costs on, what CostDown saves: hp paid per fight with no skills, with every skill, and
++/// with every skill except CostDown.
++pub fn costs(fights: u32, seeds: u32) {
++    use crate::types::Effect;
++    println!("{fights} fights per run, mean of {seeds} seeds, action costs on\n");
++    println!("{:<14} {:<14} {:>14} {:>8} {:>8}", "bot", "skills", "hp paid/fight", "deaths", "ticks");
++    for policy in sim::policies() {
++        for (label, mode) in [("none", None), ("all", Some(true)), ("no CostDown", Some(false))] {
++            let mut sum = [0.0f32; 3]; // hp paid per fight, deaths, ticks
++            for seed in 1..=seeds {
++                let mut rng = StdRng::seed_from_u64(seed as u64);
++                let mut system = rules::RuleSystem::new(rules::default_rules());
++                let keep_cost_down = mode == Some(true);
++                let mut filtered = |e: &crate::types::Event| {
++                    let mut skills = system.observe(e);
++                    skills.retain(|s| keep_cost_down || s.effect != Effect::CostDown);
++                    skills
++                };
++                let play =
++                    sim::play(0, &policy, fights, &mut rng, mode.map(|_| &mut filtered as sim::System), None, true);
++                let deaths = play.events.iter().filter(|e| e.verb == "died_to").count();
++                let stats = [play.paid / fights as f32, deaths as f32, play.events.last().map_or(0, |e| e.t) as f32];
++                sum.iter_mut().zip(stats).for_each(|(s, v)| *s += v);
++            }
++            let n = seeds as f32;
++            println!("{:<14} {:<14} {:>14.2} {:>8.1} {:>8.0}", policy.name, label, sum[0] / n, sum[1] / n, sum[2] / n);
++        }
++    }
++}

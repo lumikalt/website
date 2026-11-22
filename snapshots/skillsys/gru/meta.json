@@ -1,0 +1,64 @@
+{
+  "id": "gru",
+  "title": "A GRU imitates the rules",
+  "rev": "6cf5c07212751524cf2a3afc63e666a897559d49",
+  "date": "2026-11-13",
+  "files": [
+    {
+      "path": ".envrc",
+      "status": "added"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "flake.nix",
+      "status": "added"
+    },
+    {
+      "path": "ruff.toml",
+      "status": "added"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "added"
+    },
+    {
+      "path": "src/dataset.rs",
+      "status": "added"
+    },
+    {
+      "path": "src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/rules.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/sim.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/types.rs",
+      "status": "modified"
+    },
+    {
+      "path": "train/data.py",
+      "status": "added"
+    },
+    {
+      "path": "train/model.py",
+      "status": "added"
+    },
+    {
+      "path": "train/train.py",
+      "status": "added"
+    }
+  ]
+}

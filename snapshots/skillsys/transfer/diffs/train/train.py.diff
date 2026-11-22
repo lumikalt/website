@@ -1,0 +1,83 @@
+diff --git a/train/train.py b/train/train.py
+index a57d366..7489406 100644
+--- a/train/train.py
++++ b/train/train.py
+@@ -10,6 +10,8 @@ Stage 1 is `--no-counters`; stage 2 (the default) adds counter features; `--attn
+ `--hold-tag=TAG` keeps TAG's events as input but drops them from the loss, then reports recall on TAG.
+ `--hold-compound=TAG` masks only TAG's damage taken at low health, the events behind its Survivor skill,
+ so every other skill on TAG still trains.
++`--game=arena|expedition|both` picks the dataset (default arena); `both` trains one model on the union
++vocabulary and scores each game's held-out bots separately.
+ """
+ 
+ import sys
+@@ -167,17 +169,47 @@ def main():
+     compound = flag("hold-compound") is not None
+     hold_tag = flag("hold-tag") or flag("hold-compound")
+     torch.manual_seed(0)
+-    train_raw, test_raw = load("logs/dataset/train.jsonl"), load("logs/dataset/test.jsonl")
+-    vocab = Vocab.build(train_raw)
+-    train = [encode(b, vocab) for b in train_raw]
+-    test = [encode(b, vocab) for b in test_raw]
++    game = flag("game") or "arena"
++    dirs = {"arena": ["dataset"], "expedition": ["dataset_expedition"], "both": ["dataset", "dataset_expedition"]}[game]
++    train_raw = [b for d in dirs for b in load(f"logs/{d}/train.jsonl")]
++    # --vocab=both builds the union vocabulary even when training on one game, so a model can be
++    # pretrained on one game and fine-tuned on the other.
++    vocab_raw = (
++        train_raw
++        if flag("vocab") != "both"
++        else [b for d in ("dataset", "dataset_expedition") for b in load(f"logs/{d}/train.jsonl")]
++    )
++    vocab = Vocab.build(vocab_raw)
++    fine_tune_set = train_raw[: int(flag("train-bots") or len(train_raw))]
++    if flag("mix-arena"):  # replay: some bots of the first game alongside the new one
++        fine_tune_set += load("logs/dataset/train.jsonl")[: int(flag("mix-arena"))]
++    train = [encode(b, vocab) for b in fine_tune_set]
++    tests = {
++        d: [encode(b, vocab) for b in load(f"logs/{d}/test.jsonl")]
++        for d in (dirs if "--eval-both" not in sys.argv else ["dataset", "dataset_expedition"])
++    }
+     hold_id = vocab.tags.index(hold_tag) if hold_tag else -1
+-    print(f"{len(train)} train bots, {len(test)} test bots; {len(vocab.tags)} tags, {len(vocab.verbs)} verbs")
++    print(
++        f"{len(train)} train bots, {sum(map(len, tests.values()))} test bots; {len(vocab.tags)} tags, {len(vocab.verbs)} verbs"
++    )
+ 
+     n_feat = train[0]["feat"].shape[1] if counters else 0
+     model = SkillNet(len(vocab.verbs), len(vocab.tags), len(vocab.ctx), n_feat=n_feat, attn=attn, count_emb=count_emb)
+-    opt = torch.optim.AdamW(model.parameters(), lr=3e-3)
++    if flag("init"):
++        model.load_state_dict(torch.load(flag("init"))["model"])
++    opt = torch.optim.AdamW(model.parameters(), lr=float(flag("lr") or 3e-3))
++    # --freeze=K: the first K epochs train only the input side (verb, ctx, counter features), then everything
++    # trains at --lr2 (default unchanged).
++    freeze = int(flag("freeze") or 0)
++    inputs = ("verb", "ctx", "feat", "count")
++    for name, p in model.named_parameters():
++        p.requires_grad = freeze == 0 or name.split(".")[0] in inputs
+     for epoch in range(1, epochs + 1):
++        if freeze and epoch == freeze + 1:
++            for p in model.parameters():
++                p.requires_grad = True
++            for group in opt.param_groups:
++                group["lr"] = float(flag("lr2") or 1e-3)
+         model.train()
+         order = torch.randperm(len(train)).tolist()
+         total = torch.zeros(4)
+@@ -197,11 +229,12 @@ def main():
+             total += torch.tensor([p.item() for p in parts])
+         g, e, t, s = (total / (len(order) / 16)).tolist()
+         print(f"epoch {epoch:>3}  grant {g:.3f}  effect {e:.3f}  tier {t:.3f}  subject {s:.3f}")
+-    print("held-out bots:")
+-    evaluate(model, test, vocab, hold_tag)
++    for d, bots in tests.items():
++        print(f"held-out bots ({d}):")
++        evaluate(model, bots, vocab, hold_tag)
+     torch.save(
+         {"model": model.state_dict(), "vocab": vocab.__dict__},
+-        f"logs/skillnet_stage{3 if attn else 2 if counters else 1}{'_anon' if anon else ''}{f'ctx{anon_ctx:g}' if 0 < anon_ctx < 1 else 'ctx' if anon_ctx else ''}{'_count' if count_emb else ''}{f'_hold_{hold_tag}' + ('_compound' if compound else '') if hold_tag else ''}.pt",
++        f"logs/skillnet_stage{3 if attn else 2 if counters else 1}{'_anon' if anon else ''}{f'ctx{anon_ctx:g}' if 0 < anon_ctx < 1 else 'ctx' if anon_ctx else ''}{'_count' if count_emb else ''}{f'_{game}' if game != 'arena' else ''}{'_' + flag('tag') if flag('tag') else ''}{f'_hold_{hold_tag}' + ('_compound' if compound else '') if hold_tag else ''}.pt",
+     )
+ 
+ 

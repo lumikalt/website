@@ -1,0 +1,8 @@
+diff --git a/rustfmt.toml b/rustfmt.toml
+new file mode 100644
+index 0000000..c775577
+--- /dev/null
++++ b/rustfmt.toml
+@@ -0,0 +1,2 @@
++max_width = 120
++use_small_heuristics = "Max"

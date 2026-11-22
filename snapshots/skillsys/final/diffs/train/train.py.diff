@@ -1,0 +1,44 @@
+diff --git a/train/train.py b/train/train.py
+index a2f3896..02241f5 100644
+--- a/train/train.py
++++ b/train/train.py
+@@ -12,6 +12,7 @@ Stage 1 is `--no-counters`; stage 2 (the default) adds counter features; `--attn
+ so every other skill on TAG still trains.
+ `--game=arena|expedition|both` picks the dataset (default arena); `both` trains one model on the union
+ vocabulary and scores each game's held-out bots separately.
++`--seed=N` seeds the initialization and batch order (default 0).
+ """
+ 
+ import sys
+@@ -20,7 +21,7 @@ from collections import defaultdict
+ import torch
+ import torch.nn.functional as F
+ 
+-from data import EFFECTS, IGNORE, N_TIERS, Vocab, collate, encode, load
++from data import EFFECTS, FEATS_PER_SLOT, IGNORE, N_TIERS, Vocab, collate, encode, load
+ from model import SkillNet
+ 
+ GRANT_POS_WEIGHT = 10.0  # grants are ~2% of events
+@@ -58,9 +59,11 @@ def anonymize_ctx(batch, vocab, frac=1.0):
+     perm[torch.rand(B) >= frac] = torch.arange(n_ctx)  # the rest of the characters keep their real biomes
+     batch["ctx"] = torch.zeros_like(batch["ctx"]).scatter_(-1, perm[:, None, :].expand(B, T, n_ctx), batch["ctx"])
+     slot = torch.cat([torch.zeros(B, 1, dtype=torch.long), 1 + perm], 1)  # slot 0 is "any context"
+-    feat = batch["feat"].unflatten(-1, (1 + n_ctx, 3))
++    feat = batch["feat"].unflatten(-1, (1 + n_ctx, FEATS_PER_SLOT))
+     batch["feat"] = (
+-        torch.zeros_like(feat).scatter_(2, slot[:, None, :, None].expand(B, T, 1 + n_ctx, 3), feat).flatten(-2)
++        torch.zeros_like(feat)
++        .scatter_(2, slot[:, None, :, None].expand(B, T, 1 + n_ctx, FEATS_PER_SLOT), feat)
++        .flatten(-2)
+     )
+     batch["key_ctx"] = slot.gather(1, batch["key_ctx"])
+ 
+@@ -178,7 +181,7 @@ def main():
+     flag = lambda name: next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{name}=")), None)
+     compound = flag("hold-compound") is not None
+     hold_tag = flag("hold-tag") or flag("hold-compound")
+-    torch.manual_seed(0)
++    torch.manual_seed(int(flag("seed") or 0))
+     game = flag("game") or "arena"
+     dirs = {"arena": ["dataset"], "expedition": ["dataset_expedition"], "both": ["dataset", "dataset_expedition"]}[game]
+     train_raw = [b for d in dirs for b in load(f"logs/{d}/train.jsonl")]

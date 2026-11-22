@@ -14,7 +14,9 @@ const blog = defineCollection({
       .or(z.date())
       .transform(val => new Date(val)),
 
-    latex: z.boolean().optional()
+    latex: z.boolean().optional(),
+    // default project for ```rust file=... blocks, see remark-project-file.ts
+    project: z.string().optional()
   })
 });
 

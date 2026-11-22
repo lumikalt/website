@@ -1,0 +1,12 @@
+diff --git a/train/model.py b/train/model.py
+index 7d0c5a3..261a8e5 100644
+--- a/train/model.py
++++ b/train/model.py
+@@ -85,6 +85,7 @@ class SkillNet(nn.Module):
+             x = x + self.attn(x, **counters)
+         out, h = self.gru(x, h)
+         return {
++            "hidden": out,  # [B, T, d]
+             "grant": self.grant(out).squeeze(-1),  # [B, T]
+             # Subject is a pointer: score every tag embedding against the current state.
+             "subject": self.query(out) @ self.tag.weight.T,  # [B, T, n_tags]

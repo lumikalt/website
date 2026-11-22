@@ -1,0 +1,8 @@
+diff --git a/.gitignore b/.gitignore
+index ea8c4bf..2710a64 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -1 +1,3 @@
+ /target
++/logs
++/.direnv

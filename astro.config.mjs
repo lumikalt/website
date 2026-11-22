@@ -12,6 +12,7 @@ import sitemap from "@astrojs/sitemap";
 
 import vercel from "@astrojs/vercel";
 import remarkDirectiveToHtml from "./src/utils/remark-directive-to-html";
+import remarkProjectFile from "./src/utils/remark-project-file";
 
 // https://astro.build/config
 export default defineConfig({
@@ -19,7 +20,12 @@ export default defineConfig({
   integrations: [mdx(), sitemap()],
   markdown: {
     processor: unified({
-      remarkPlugins: [remarkMath, remarkDirective, remarkDirectiveToHtml],
+      remarkPlugins: [
+        remarkMath,
+        remarkDirective,
+        remarkDirectiveToHtml,
+        remarkProjectFile
+      ],
       rehypePlugins: [rehypeKatex, rehypeBetterTooltips]
     })
   },

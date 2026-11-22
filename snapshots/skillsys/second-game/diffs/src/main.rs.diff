@@ -1,0 +1,37 @@
+diff --git a/src/main.rs b/src/main.rs
+index 1818d13..920df50 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,5 +1,8 @@
++mod compare;
+ mod dataset;
++mod expedition;
+ mod learned;
++mod loadout;
+ mod predict;
+ mod rules;
+ mod sim;
+@@ -13,7 +16,22 @@ fn main() -> std::io::Result<()> {
+     let args: Vec<String> = std::env::args().collect();
+     if args.get(1).map(String::as_str) == Some("gen") {
+         let num = |i: usize, default| args.get(i).and_then(|s| s.parse().ok()).unwrap_or(default);
+-        return dataset::generate(num(2, 300), num(3, 150), num(4, 1) as u64);
++        let game = args.get(5).map_or("arena", String::as_str);
++        return dataset::generate(game, num(2, 300), num(3, 150), num(4, 1) as u64);
++    }
++
++    // `cargo run -- compare [fights] [seeds] [cap]` shows how skills and the budget cap change play.
++    if args.get(1).map(String::as_str) == Some("compare") {
++        let num = |i: usize, default| args.get(i).and_then(|s| s.parse().ok()).unwrap_or(default);
++        compare::run(num(2, 150) as u32, num(3, 20) as u32, num(4, 20) as f32);
++        return Ok(());
++    }
++
++    // `cargo run -- grind [fights] [seeds]` compares per-encounter caps against grinding.
++    if args.get(1).map(String::as_str) == Some("grind") {
++        let num = |i: usize, default| args.get(i).and_then(|s| s.parse().ok()).unwrap_or(default);
++        compare::grind(num(2, 150) as u32, num(3, 20) as u32);
++        return Ok(());
+     }
+ 
+     // `cargo run -- predict [policy] [fights] [seed]` compares the trained model with the rules.

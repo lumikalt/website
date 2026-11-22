@@ -1,0 +1,28 @@
+{
+  "id": "toy-game",
+  "title": "A toy game and four bots",
+  "rev": "9f95ea7ee67777a8edc645694dcefac698b8a18f",
+  "date": "2026-11-13",
+  "files": [
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "src/main.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/sim.rs",
+      "status": "added"
+    },
+    {
+      "path": "src/types.rs",
+      "status": "same"
+    }
+  ]
+}

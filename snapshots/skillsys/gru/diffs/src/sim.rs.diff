@@ -1,0 +1,57 @@
+diff --git a/src/sim.rs b/src/sim.rs
+index f16bc49..909cae9 100644
+--- a/src/sim.rs
++++ b/src/sim.rs
+@@ -1,10 +1,11 @@
+ use crate::types::Event;
+ use rand::{Rng, rngs::StdRng};
++use serde::Serialize;
+ 
+ /// A playstyle. Each bot is one set of these numbers.
+-#[derive(Debug, Clone)]
++#[derive(Debug, Clone, Serialize)]
+ pub struct Policy {
+-    pub name: &'static str,
++    pub name: String,
+     pub biome: [f32; 3], // chance of swamp, volcano, forest
+     pub sword: f32,      // chance to use sword instead of the fire spell
+     pub heal_below: f32, // drink a potion under this hp fraction
+@@ -13,13 +14,34 @@ pub struct Policy {
+ 
+ pub fn policies() -> Vec<Policy> {
+     vec![
+-        Policy { name: "swamp_brawler", biome: [0.8, 0.1, 0.1], sword: 0.95, heal_below: 0.3, flee_below: 0.0 },
+-        Policy { name: "pyromancer", biome: [0.1, 0.2, 0.7], sword: 0.05, heal_below: 0.5, flee_below: 0.1 },
+-        Policy { name: "coward", biome: [0.3, 0.3, 0.4], sword: 0.6, heal_below: 0.2, flee_below: 0.45 },
+-        Policy { name: "daredevil", biome: [0.2, 0.7, 0.1], sword: 0.5, heal_below: 0.1, flee_below: 0.0 },
++        Policy { name: "swamp_brawler".into(), biome: [0.8, 0.1, 0.1], sword: 0.95, heal_below: 0.3, flee_below: 0.0 },
++        Policy { name: "pyromancer".into(), biome: [0.1, 0.2, 0.7], sword: 0.05, heal_below: 0.5, flee_below: 0.1 },
++        Policy { name: "coward".into(), biome: [0.3, 0.3, 0.4], sword: 0.6, heal_below: 0.2, flee_below: 0.45 },
++        Policy { name: "daredevil".into(), biome: [0.2, 0.7, 0.1], sword: 0.5, heal_below: 0.1, flee_below: 0.0 },
++        Policy { name: "forest_hunter".into(), biome: [0.05, 0.05, 0.9], sword: 0.9, heal_below: 0.3, flee_below: 0.0 },
++        // Stays in the swamp and heals whenever it can, so the slime keeps hitting it.
++        Policy { name: "grinder".into(), biome: [1.0, 0.0, 0.0], sword: 0.5, heal_below: 0.95, flee_below: 0.0 },
+     ]
+ }
+ 
++/// A random playstyle for training data. Spread is wide so the System hands out varied skills.
++pub fn random_policy(id: u32, rng: &mut StdRng) -> Policy {
++    let mut biome = [0.0f32; 3];
++    for w in &mut biome {
++        // Squared so some bots strongly favor one biome.
++        *w = rng.random::<f32>().powi(2) + 0.01;
++    }
++    let sum: f32 = biome.iter().sum();
++    biome.iter_mut().for_each(|w| *w /= sum);
++    Policy {
++        name: format!("bot_{id}"),
++        biome,
++        sword: rng.random(),
++        heal_below: rng.random_range(0.05..0.6),
++        flee_below: if rng.random_bool(0.5) { 0.0 } else { rng.random_range(0.05..0.5) },
++    }
++}
++
+ const BIOMES: [&str; 3] = ["swamp", "volcano", "forest"];
+ // (enemy, damage type it deals, hp, damage per hit), one per biome
+ const ENEMIES: [(&str, &str, f32, f32); 3] =

@@ -1,0 +1,76 @@
+diff --git a/train/train.py b/train/train.py
+index 9b5b020..a57d366 100644
+--- a/train/train.py
++++ b/train/train.py
+@@ -1,10 +1,12 @@
+ """Trains SkillNet to imitate the rule System, then scores it on held-out bots.
+ 
+-    python train/train.py [epochs] [--no-counters] [--attn] [--anon] [--anon-ctx] [--hold-tag=TAG | --hold-compound=TAG]
++    python train/train.py [epochs] [--no-counters] [--attn] [--anon] [--anon-ctx[=FRAC]] [--count-emb] [--hold-tag=TAG | --hold-compound=TAG]
+ 
+ Stage 1 is `--no-counters`; stage 2 (the default) adds counter features; `--attn` adds stage 3.
+ `--anon` shuffles tag ids per character each batch, so the model cannot memorize tag names.
+-`--anon-ctx` does the same for the biome contexts, which otherwise give away the damage type.
++`--count-emb` adds a learned embedding of each integer counter value, to place thresholds sharply.
++`--anon-ctx` does the same for the biome contexts, which otherwise give away the damage type;
++`--anon-ctx=FRAC` shuffles them for only that fraction of characters.
+ `--hold-tag=TAG` keeps TAG's events as input but drops them from the loss, then reports recall on TAG.
+ `--hold-compound=TAG` masks only TAG's damage taken at low health, the events behind its Survivor skill,
+ so every other skill on TAG still trains.
+@@ -40,7 +42,7 @@ def anonymize(batch, n_tags):
+     batch["subject"] = torch.where(subject == IGNORE, subject, perm.gather(1, subject.clamp(min=0)))
+ 
+ 
+-def anonymize_ctx(batch, vocab):
++def anonymize_ctx(batch, vocab, frac=1.0):
+     """Gives every character its own random relabeling of the biome contexts (swamp, volcano, forest).
+ 
+     In the toy game a biome identifies the damage type, so without this the model can recover a
+@@ -51,6 +53,7 @@ def anonymize_ctx(batch, vocab):
+     biomes = [i for i, c in enumerate(vocab.ctx) if c != "low_hp"]
+     perm = torch.arange(n_ctx).repeat(B, 1)
+     perm[:, biomes] = torch.tensor(biomes)[torch.rand(B, len(biomes)).argsort(-1)]  # new id of each context
++    perm[torch.rand(B) >= frac] = torch.arange(n_ctx)  # the rest of the characters keep their real biomes
+     batch["ctx"] = torch.zeros_like(batch["ctx"]).scatter_(-1, perm[:, None, :].expand(B, T, n_ctx), batch["ctx"])
+     slot = torch.cat([torch.zeros(B, 1, dtype=torch.long), 1 + perm], 1)  # slot 0 is "any context"
+     feat = batch["feat"].unflatten(-1, (1 + n_ctx, 3))
+@@ -155,7 +158,11 @@ def main():
+     counters = "--no-counters" not in sys.argv
+     attn = "--attn" in sys.argv
+     anon = "--anon" in sys.argv
+-    anon_ctx = "--anon-ctx" in sys.argv
++    anon_ctx = next(  # fraction of characters whose biome ids are shuffled
++        (float(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--anon-ctx=")),
++        1.0 if "--anon-ctx" in sys.argv else 0.0,
++    )
++    count_emb = "--count-emb" in sys.argv
+     flag = lambda name: next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{name}=")), None)
+     compound = flag("hold-compound") is not None
+     hold_tag = flag("hold-tag") or flag("hold-compound")
+@@ -168,7 +175,7 @@ def main():
+     print(f"{len(train)} train bots, {len(test)} test bots; {len(vocab.tags)} tags, {len(vocab.verbs)} verbs")
+ 
+     n_feat = train[0]["feat"].shape[1] if counters else 0
+-    model = SkillNet(len(vocab.verbs), len(vocab.tags), len(vocab.ctx), n_feat=n_feat, attn=attn)
++    model = SkillNet(len(vocab.verbs), len(vocab.tags), len(vocab.ctx), n_feat=n_feat, attn=attn, count_emb=count_emb)
+     opt = torch.optim.AdamW(model.parameters(), lr=3e-3)
+     for epoch in range(1, epochs + 1):
+         model.train()
+@@ -180,7 +187,7 @@ def main():
+             if anon:
+                 anonymize(batch, len(vocab.tags))
+             if anon_ctx:
+-                anonymize_ctx(batch, vocab)
++                anonymize_ctx(batch, vocab, anon_ctx)
+             out, _ = forward(model, batch)
+             parts = losses(out, batch)
+             opt.zero_grad()
+@@ -194,7 +201,7 @@ def main():
+     evaluate(model, test, vocab, hold_tag)
+     torch.save(
+         {"model": model.state_dict(), "vocab": vocab.__dict__},
+-        f"logs/skillnet_stage{3 if attn else 2 if counters else 1}{'_anon' if anon else ''}{'ctx' if anon_ctx else ''}{f'_hold_{hold_tag}' + ('_compound' if compound else '') if hold_tag else ''}.pt",
++        f"logs/skillnet_stage{3 if attn else 2 if counters else 1}{'_anon' if anon else ''}{f'ctx{anon_ctx:g}' if 0 < anon_ctx < 1 else 'ctx' if anon_ctx else ''}{'_count' if count_emb else ''}{f'_hold_{hold_tag}' + ('_compound' if compound else '') if hold_tag else ''}.pt",
+     )
+ 
+ 

@@ -1,0 +1,88 @@
+{
+  "id": "transfer",
+  "title": "Fine-tuning and forgetting",
+  "rev": "6e4a72e5cecfa196b2579fb358f19eb5ad78461a",
+  "date": "2026-11-14",
+  "files": [
+    {
+      "path": ".envrc",
+      "status": "same"
+    },
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "flake.nix",
+      "status": "same"
+    },
+    {
+      "path": "ruff.toml",
+      "status": "same"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "same"
+    },
+    {
+      "path": "src/compare.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/dataset.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/expedition.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/learned.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/loadout.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/main.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/predict.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/rules.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/sim.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/types.rs",
+      "status": "same"
+    },
+    {
+      "path": "train/data.py",
+      "status": "same"
+    },
+    {
+      "path": "train/export.py",
+      "status": "same"
+    },
+    {
+      "path": "train/model.py",
+      "status": "same"
+    },
+    {
+      "path": "train/train.py",
+      "status": "modified"
+    }
+  ]
+}

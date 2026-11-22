@@ -1,0 +1,102 @@
+diff --git a/src/sim.rs b/src/sim.rs
+index 461afb4..8eac93f 100644
+--- a/src/sim.rs
++++ b/src/sim.rs
+@@ -62,6 +62,8 @@ pub struct Play {
+     pub grants: Vec<(usize, Skill)>,
+     /// Skills the System granted that the budget cap turned down.
+     pub refused: u32,
++    /// Hp spent on actions (zero unless the game charges costs).
++    pub paid: f32,
+     pub loadout: Loadout,
+ }
+ 
+@@ -87,6 +89,23 @@ impl World<'_> {
+         }
+     }
+ 
++    /// Hp an action costs, after CostDown skills; records it in `paid`.
++    fn pay(&mut self, action: &str, heat: bool) -> f32 {
++        let base = match action {
++            "sword" => 1.0,
++            "fire_spell" => 3.0,
++            "potion" => 2.0,
++            _ => 5.0, // escape
++        };
++        let mut cut = self.bonus(Effect::CostDown, &[action]);
++        if heat {
++            cut += self.bonus(Effect::CostDown, &[action, "volcano"]);
++        }
++        let cost = base * if heat { 2.0 } else { 1.0 } * (1.0 - cut).max(0.0);
++        self.play.paid += cost;
++        cost
++    }
++
+     /// How far the character's skills move an effect on this subject: tier * STEP.
+     fn bonus(&self, effect: Effect, subject: &[&str]) -> f32 {
+         STEP * self.play.loadout.tier(effect, subject) as f32
+@@ -96,7 +115,7 @@ impl World<'_> {
+ /// Plays `fights` encounters with one bot and returns everything that happened. No skills are
+ /// granted, so this is the game as it was before the System existed.
+ pub fn run(actor: u32, p: &Policy, fights: u32, rng: &mut StdRng) -> Vec<Event> {
+-    play(actor, p, fights, rng, None, None).events
++    play(actor, p, fights, rng, None, None, false).events
+ }
+ 
+ /// Like `run`, but every event goes to `system`, the skills it returns are filed in a loadout
+@@ -104,12 +123,20 @@ pub fn run(actor: u32, p: &Policy, fights: u32, rng: &mut StdRng) -> Vec<Event>
+ /// - Resist cuts damage taken from its damage type,
+ /// - Trigger (damage type, low_hp) cuts it further while at low health,
+ /// - Amplify raises damage dealt with a weapon and against an enemy, and healing from a potion.
+-///
+-/// CostDown does nothing yet: the toy game has no costs to reduce.
+-pub fn play(actor: u32, p: &Policy, fights: u32, rng: &mut StdRng, system: Option<System>, cap: Option<f32>) -> Play {
++/// - CostDown cuts the hp an action costs (when `costs` is on): its own tier, plus the (action, volcano)
++///   skill's tier for the extra heat of the volcano.
++pub fn play(
++    actor: u32,
++    p: &Policy,
++    fights: u32,
++    rng: &mut StdRng,
++    system: Option<System>,
++    cap: Option<f32>,
++    costs: bool,
++) -> Play {
+     let mut w = World {
+         actor,
+-        play: Play { events: Vec::new(), grants: Vec::new(), refused: 0, loadout: Loadout::new(cap) },
++        play: Play { events: Vec::new(), grants: Vec::new(), refused: 0, paid: 0.0, loadout: Loadout::new(cap) },
+         system,
+     };
+     let mut t = 0u64;
+@@ -129,13 +156,20 @@ pub fn play(actor: u32, p: &Policy, fights: u32, rng: &mut StdRng, system: Optio
+                 ctx.push("low_hp".into());
+             }
+ 
++            let heat = b == 1; // the volcano makes everything cost double
+             // The bot acts.
+             if frac < p.flee_below {
++                if costs {
++                    hp = (hp - w.pay("escape", heat)).max(1.0);
++                }
+                 w.emit(t, "fled", "escape", 1.0, &ctx);
+                 break;
+             } else if frac < p.heal_below {
+                 let heal = 25.0 * (1.0 + w.bonus(Effect::Amplify, &["potion"]));
+                 hp = (hp + heal).min(MAX_HP);
++                if costs {
++                    hp = (hp - w.pay("potion", heat)).max(1.0);
++                }
+                 w.emit(t, "used", "potion", heal, &ctx);
+             } else {
+                 let weapon = if rng.random::<f32>() < p.sword { "sword" } else { "fire_spell" };
+@@ -143,6 +177,9 @@ pub fn play(actor: u32, p: &Policy, fights: u32, rng: &mut StdRng, system: Optio
+                     * (1.0 + w.bonus(Effect::Amplify, &[weapon]))
+                     * (1.0 + w.bonus(Effect::Amplify, &[enemy]));
+                 enemy_hp -= dmg;
++                if costs {
++                    hp = (hp - w.pay(weapon, heat)).max(1.0);
++                }
+                 w.emit(t, "used", weapon, dmg, &ctx);
+                 if enemy_hp <= 0.0 {
+                     w.emit(t, "killed", enemy, 1.0, &ctx);

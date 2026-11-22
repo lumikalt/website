@@ -1,0 +1,52 @@
+diff --git a/train/train.py b/train/train.py
+index 7489406..a2f3896 100644
+--- a/train/train.py
++++ b/train/train.py
+@@ -154,6 +154,16 @@ def evaluate(model, bots, vocab, hold_tag=None, batch_size=16):
+             print(f"    {effect} on {hold_tag}: recall (slack) {hit / total:.3f}  ({hit}/{total})")
+ 
+ 
++def ssl(model, batch, heads):
++    """Label-free loss: from the state after each event, predict the next event's verb and tag."""
++    out, _ = forward(model, batch)
++    h = out["hidden"][:, :-1]
++    mask = batch["mask"][:, 1:]
++    verb = F.cross_entropy(heads["verb"](h)[mask], batch["verb"][:, 1:][mask])
++    tag = F.cross_entropy((heads["tag"](h) @ model.tag.weight.T)[mask], batch["tag"][:, 1:][mask])
++    return verb, tag
++
++
+ def main():
+     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+     epochs = int(args[0]) if args else 20
+@@ -204,6 +214,30 @@ def main():
+     inputs = ("verb", "ctx", "feat", "count")
+     for name, p in model.named_parameters():
+         p.requires_grad = freeze == 0 or name.split(".")[0] in inputs
++    heads = torch.nn.ModuleDict({"verb": torch.nn.Linear(64, len(vocab.verbs)), "tag": torch.nn.Linear(64, 64)})
++    if "--ssl" in sys.argv:  # pretrain on next-event prediction, no rule labels; skips the evaluation
++        opt = torch.optim.AdamW([*model.parameters(), *heads.parameters()], lr=3e-3)
++        for epoch in range(1, epochs + 1):
++            model.train()
++            order = torch.randperm(len(train)).tolist()
++            total = torch.zeros(2)
++            for start in range(0, len(order), 16):
++                batch = collate([train[i] for i in order[start : start + 16]])
++                if anon:
++                    anonymize(batch, len(vocab.tags))
++                parts = ssl(model, batch, heads)
++                opt.zero_grad()
++                sum(parts).backward()
++                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
++                opt.step()
++                total += torch.tensor([p.item() for p in parts])
++            v, t = (total / (len(order) / 16)).tolist()
++            print(f"epoch {epoch:>3}  next verb {v:.3f}  next tag {t:.3f}", flush=True)
++        torch.save(
++            {"model": model.state_dict(), "vocab": vocab.__dict__},
++            f"logs/skillnet_stage2_anon_count_{flag('tag') or 'ssl'}.pt",
++        )
++        return
+     for epoch in range(1, epochs + 1):
+         if freeze and epoch == freeze + 1:
+             for p in model.parameters():

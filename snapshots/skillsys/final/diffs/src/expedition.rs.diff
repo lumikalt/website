@@ -1,0 +1,43 @@
+diff --git a/src/expedition.rs b/src/expedition.rs
+index 74710eb..e269d09 100644
+--- a/src/expedition.rs
++++ b/src/expedition.rs
+@@ -1,7 +1,7 @@
+ //! The second toy game: gathering and crafting trips. Its vocabulary shares nothing with `sim.rs`,
+ //! and a region does not fix the hazard (so a context does not give the tag away).
+ 
+-use crate::rules::Rule;
++use crate::rules::{EncounterCap, Rule, RuleSystem};
+ use crate::types::{Effect, Event};
+ use rand::{Rng, rngs::StdRng};
+ use serde::Serialize;
+@@ -42,14 +42,23 @@ const HAZARDS: [[&str; 2]; 3] = [["dust", "rockfall"], ["cold", "thorns"], ["pol
+ const ITEMS: [&str; 3] = ["ingot", "plank", "tonic"];
+ const MAX_STAMINA: f32 = 100.0;
+ 
++/// A trip begins when the character travels. Trips are longer than arena fights, so the cap is higher.
++pub const CAP: EncounterCap = EncounterCap { start_verbs: &["traveled"], end_verbs: &[], max: 6 };
++
++/// The rule System for the expedition, with its encounter cap on.
++pub fn system() -> RuleSystem {
++    RuleSystem::new(default_rules()).with_encounter_cap(Some(CAP))
++}
++
+ pub fn default_rules() -> Vec<Rule> {
+     vec![
+-        Rule { verb: "exposed_to", ctx: None, effect: Effect::Resist, base: 10 },
+-        Rule { verb: "harvested", ctx: None, effect: Effect::Amplify, base: 25 },
+-        Rule { verb: "worked_with", ctx: None, effect: Effect::Amplify, base: 30 },
+-        Rule { verb: "crafted", ctx: None, effect: Effect::CostDown, base: 8 },
+-        Rule { verb: "exposed_to", ctx: Some("exhausted"), effect: Effect::Trigger, base: 5 },
+-        Rule { verb: "traveled", ctx: Some("storm"), effect: Effect::CostDown, base: 6 },
++        Rule { verb: "exposed_to", tag: None, ctx: None, effect: Effect::Resist, base: 10 },
++        Rule { verb: "harvested", tag: None, ctx: None, effect: Effect::Amplify, base: 25 },
++        Rule { verb: "worked_with", tag: None, ctx: None, effect: Effect::Amplify, base: 30 },
++        Rule { verb: "crafted", tag: None, ctx: None, effect: Effect::CostDown, base: 8 },
++        Rule { verb: "rested", tag: None, ctx: None, effect: Effect::CostDown, base: 12 },
++        Rule { verb: "exposed_to", tag: None, ctx: Some("exhausted"), effect: Effect::Trigger, base: 5 },
++        Rule { verb: "traveled", tag: None, ctx: Some("storm"), effect: Effect::CostDown, base: 6 },
+     ]
+ }
+ 

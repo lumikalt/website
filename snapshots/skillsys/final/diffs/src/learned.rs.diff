@@ -1,0 +1,54 @@
+diff --git a/src/learned.rs b/src/learned.rs
+index 2c79980..136b29d 100644
+--- a/src/learned.rs
++++ b/src/learned.rs
+@@ -1,7 +1,8 @@
+ use crate::dataset::features;
+-use crate::types::{Counter, Effect, Event, Skill, Tag};
++use crate::rules::{Counts, EncounterCap};
++use crate::types::{Effect, Event, Skill, Tag};
+ use serde::Deserialize;
+-use std::collections::{BTreeMap, BTreeSet};
++use std::collections::BTreeSet;
+ use std::{fs, path::Path, sync::Arc};
+ use tract_onnx::prelude::*;
+ 
+@@ -48,13 +49,15 @@ impl Learned {
+ pub struct LearnedSystem {
+     model: Learned,
+     h: Vec<f32>,
+-    counters: BTreeMap<(Tag, Tag, Tag), Counter>,
++    counts: Counts,
+     granted: BTreeSet<(Effect, Tag, u8)>,
+ }
+ 
+ impl LearnedSystem {
+-    pub fn new(model: &Learned) -> Self {
+-        Self { h: vec![0.0; model.meta.d], model: model.clone(), counters: BTreeMap::new(), granted: BTreeSet::new() }
++    /// `cap` is the game's encounter cap: the counter features must count the way the rules the model
++    /// was trained on counted.
++    pub fn new(model: &Learned, cap: Option<EncounterCap>) -> Self {
++        Self { h: vec![0.0; model.meta.d], model: model.clone(), counts: Counts::new(cap), granted: BTreeSet::new() }
+     }
+ 
+     /// Feed one event, get back any skills the model thinks it earned. Like the rules, each
+@@ -63,7 +66,7 @@ impl LearnedSystem {
+         let meta = &*self.model.meta;
+         let tag = &e.tags[0];
+         // Update the counters even for events the model cannot read, to keep them consistent.
+-        let feats = features(&mut self.counters, e);
++        let feats = features(&mut self.counts, e);
+         let (Some(verb), Some(tag_id)) =
+             (meta.verbs.iter().position(|v| *v == e.verb), meta.tags.iter().position(|t| t == tag))
+         else {
+@@ -72,8 +75,8 @@ impl LearnedSystem {
+ 
+         let mut ctx = vec![0.0f32; meta.ctx.len()];
+         let mut feat = vec![0.0f32; meta.n_feat];
+-        let mut put = |slot: usize, [count, rate]: [f32; 2]| {
+-            feat[3 * slot..3 * slot + 3].copy_from_slice(&[count.ln_1p(), count / 100.0, rate.ln_1p()]);
++        let mut put = |slot: usize, [count, rate, counted]: [f32; 3]| {
++            feat[4 * slot..4 * slot + 4].copy_from_slice(&[count.ln_1p(), count / 100.0, rate.ln_1p(), counted]);
+         };
+         put(0, feats.any);
+         for (name, v) in &feats.ctx {

@@ -1,0 +1,18 @@
+{
+  "skillsys": {
+    "repo": "~/code/game/skillsys",
+    "ignore": ["Cargo.lock", "flake.lock", "TODO.md", ".githooks/*"],
+    "stages": [
+      { "id": "types", "rev": "366c537", "title": "Event, counter and skill types" },
+      { "id": "toy-game", "rev": "9f95ea7", "title": "A toy game and four bots" },
+      { "id": "rules", "rev": "b8cb38b", "title": "The rule-based System" },
+      { "id": "gru", "rev": "6cf5c07", "title": "A GRU imitates the rules" },
+      { "id": "attention", "rev": "165a084", "title": "Counter features and attention" },
+      { "id": "rust-inference", "rev": "c9dbc8d", "title": "The model runs from Rust" },
+      { "id": "second-game", "rev": "4fc3c75", "title": "A second toy game" },
+      { "id": "transfer", "rev": "6e4a72e", "title": "Fine-tuning and forgetting" },
+      { "id": "skills-in-loop", "rev": "e46053b", "title": "Skills in the loop" },
+      { "id": "final", "rev": "52607af", "title": "Where it ended up" }
+    ]
+  }
+}

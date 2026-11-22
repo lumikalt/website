@@ -1,0 +1,13 @@
+diff --git a/src/rules.rs b/src/rules.rs
+index b80e01f..f46d0d1 100644
+--- a/src/rules.rs
++++ b/src/rules.rs
+@@ -24,7 +24,7 @@ pub fn default_rules() -> Vec<Rule> {
+ }
+ 
+ const MAX_TIER: u8 = 3;
+-const HALF_LIFE: f32 = 200.0;
++pub const HALF_LIFE: f32 = 200.0;
+ 
+ /// The baseline System for one character: counters plus threshold rules.
+ pub struct RuleSystem {

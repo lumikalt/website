@@ -1,0 +1,100 @@
+{
+  "id": "skills-in-loop",
+  "title": "Skills in the loop",
+  "rev": "e46053b094f342de9073c23e4003c80a08858cd5",
+  "date": "2026-11-15",
+  "files": [
+    {
+      "path": ".envrc",
+      "status": "same"
+    },
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "flake.nix",
+      "status": "same"
+    },
+    {
+      "path": "ruff.toml",
+      "status": "same"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "same"
+    },
+    {
+      "path": "src/compare.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/dataset.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/expedition.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/learned.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/loadout.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/predict.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/rules.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/sim.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/types.rs",
+      "status": "same"
+    },
+    {
+      "path": "tools/teacher_flag.py",
+      "status": "added"
+    },
+    {
+      "path": "tools/teacher_prompts.py",
+      "status": "added"
+    },
+    {
+      "path": "tools/teacher_score.py",
+      "status": "added"
+    },
+    {
+      "path": "train/data.py",
+      "status": "same"
+    },
+    {
+      "path": "train/export.py",
+      "status": "same"
+    },
+    {
+      "path": "train/model.py",
+      "status": "modified"
+    },
+    {
+      "path": "train/train.py",
+      "status": "modified"
+    }
+  ]
+}

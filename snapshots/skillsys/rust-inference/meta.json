@@ -1,0 +1,72 @@
+{
+  "id": "rust-inference",
+  "title": "The model runs from Rust",
+  "rev": "c9dbc8d9b53ccd5c207d96743ab233e6a16b6055",
+  "date": "2026-11-14",
+  "files": [
+    {
+      "path": ".envrc",
+      "status": "same"
+    },
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "flake.nix",
+      "status": "same"
+    },
+    {
+      "path": "ruff.toml",
+      "status": "same"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "same"
+    },
+    {
+      "path": "src/dataset.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/learned.rs",
+      "status": "added"
+    },
+    {
+      "path": "src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "src/predict.rs",
+      "status": "added"
+    },
+    {
+      "path": "src/rules.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/sim.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/types.rs",
+      "status": "same"
+    },
+    {
+      "path": "train/data.py",
+      "status": "same"
+    },
+    {
+      "path": "train/model.py",
+      "status": "same"
+    },
+    {
+      "path": "train/train.py",
+      "status": "modified"
+    }
+  ]
+}

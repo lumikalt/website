@@ -1,0 +1,26 @@
+diff --git a/src/main.rs b/src/main.rs
+index b7e0e2c..1818d13 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,4 +1,6 @@
+ mod dataset;
++mod learned;
++mod predict;
+ mod rules;
+ mod sim;
+ mod types;
+@@ -14,6 +16,14 @@ fn main() -> std::io::Result<()> {
+         return dataset::generate(num(2, 300), num(3, 150), num(4, 1) as u64);
+     }
+ 
++    // `cargo run -- predict [policy] [fights] [seed]` compares the trained model with the rules.
++    if args.get(1).map(String::as_str) == Some("predict") {
++        let policy = args.get(2).map_or("daredevil", String::as_str);
++        let num = |i: usize, default| args.get(i).and_then(|s| s.parse().ok()).unwrap_or(default);
++        return predict::run(policy, num(3, 150) as u32, num(4, 1) as u64)
++            .map_err(|e| std::io::Error::other(e.to_string()));
++    }
++
+     let fights: u32 = std::env::args().nth(1).and_then(|s| s.parse().ok()).unwrap_or(150);
+     let seed: u64 = std::env::args().nth(2).and_then(|s| s.parse().ok()).unwrap_or(1);
+ 

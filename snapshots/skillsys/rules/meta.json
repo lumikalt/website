@@ -1,0 +1,32 @@
+{
+  "id": "rules",
+  "title": "The rule-based System",
+  "rev": "b8cb38b39497f0f387d243ecf68a9a472d76e688",
+  "date": "2026-11-13",
+  "files": [
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "src/main.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/rules.rs",
+      "status": "added"
+    },
+    {
+      "path": "src/sim.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/types.rs",
+      "status": "same"
+    }
+  ]
+}

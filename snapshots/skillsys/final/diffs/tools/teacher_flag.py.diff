@@ -1,0 +1,26 @@
+diff --git a/tools/teacher_flag.py b/tools/teacher_flag.py
+index 7e4c1b5..278f3de 100644
+--- a/tools/teacher_flag.py
++++ b/tools/teacher_flag.py
+@@ -26,7 +26,9 @@ def rule_of(game, effect, subject):
+         if effect == "Resist":
+             return "damaged_by -> Resist"
+         if effect == "Trigger":
+-            return "damaged_by + low_hp -> Trigger"
++            if tag == "escape":
++                return "fled + low_hp -> Trigger"
++            return "used + low_hp -> Trigger" if tag in WEAPONS else "damaged_by + low_hp -> Trigger"
+         if effect == "CostDown":
+             return "used + volcano -> CostDown" if ctx == "volcano" else "fled -> CostDown"
+         if effect == "Amplify":
+@@ -37,7 +39,9 @@ def rule_of(game, effect, subject):
+         if effect == "Trigger":
+             return "exposed_to + exhausted -> Trigger"
+         if effect == "CostDown":
+-            return "traveled + storm -> CostDown" if ctx == "storm" else "crafted -> CostDown"
++            if ctx == "storm":
++                return "traveled + storm -> CostDown"
++            return "rested -> CostDown" if tag == "camp" else "crafted -> CostDown"
+         if effect == "Amplify":
+             return "harvested -> Amplify" if tag in RESOURCES else "worked_with -> Amplify"
+     return f"? {effect}"

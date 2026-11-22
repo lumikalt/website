@@ -1,0 +1,30 @@
+diff --git a/src/predict.rs b/src/predict.rs
+index cc26f8e..ab519e4 100644
+--- a/src/predict.rs
++++ b/src/predict.rs
+@@ -12,8 +12,8 @@ pub fn run(policy: &str, fights: u32, seed: u64) -> Result<(), Box<dyn std::erro
+     let policy = sim::policies().into_iter().find(|p| p.name == policy).ok_or("unknown policy")?;
+     let events = sim::run(0, &policy, fights, &mut StdRng::seed_from_u64(seed));
+     let model = Learned::load("logs/skillnet.onnx", "logs/skillnet.vocab.json")?;
+-    let mut learned = LearnedSystem::new(&model);
+-    let mut rules = rules::RuleSystem::new(rules::default_rules());
++    let mut learned = LearnedSystem::new(&model, Some(rules::ARENA_CAP));
++    let mut rules = rules::arena_system();
+ 
+     println!("== {} ({} events)", policy.name, events.len());
+     // Skills are compared by effect, subject and tier. The model does not name a context
+@@ -60,11 +60,11 @@ pub fn loop_check(fights: u32, seeds: u32) -> Result<(), Box<dyn std::error::Err
+                 let events = if stream == "no skills" {
+                     sim::run(0, &policy, fights, &mut rng)
+                 } else {
+-                    let mut system = rules::RuleSystem::new(rules::default_rules());
++                    let mut system = rules::arena_system();
+                     sim::play(0, &policy, fights, &mut rng, Some(&mut |e| system.observe(e)), None, true).events
+                 };
+-                let mut learned = LearnedSystem::new(&model);
+-                let mut rules = rules::RuleSystem::new(rules::default_rules());
++                let mut learned = LearnedSystem::new(&model, Some(rules::ARENA_CAP));
++                let mut rules = rules::arena_system();
+                 let (mut by_rules, mut by_model) = (BTreeSet::new(), BTreeSet::new());
+                 for e in &events {
+                     by_rules.extend(rules.observe(e).iter().map(key));

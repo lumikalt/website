@@ -1,0 +1,21 @@
+diff --git a/src/dataset.rs b/src/dataset.rs
+index daaa10d..9fbbb82 100644
+--- a/src/dataset.rs
++++ b/src/dataset.rs
+@@ -16,12 +16,12 @@ struct Grant {
+ /// Counter state after an event, as model input: [count, rate] for the event's (verb, tag)
+ /// overall and for each context tag the event carried. Uses the event's first tag.
+ #[derive(Serialize)]
+-struct Features {
+-    any: [f32; 2],
+-    ctx: BTreeMap<String, [f32; 2]>,
++pub(crate) struct Features {
++    pub(crate) any: [f32; 2],
++    pub(crate) ctx: BTreeMap<String, [f32; 2]>,
+ }
+ 
+-fn features(counters: &mut BTreeMap<(Tag, Tag, Tag), Counter>, e: &Event) -> Features {
++pub(crate) fn features(counters: &mut BTreeMap<(Tag, Tag, Tag), Counter>, e: &Event) -> Features {
+     let mut touch = |ctx: &str| {
+         let c = counters.entry((e.verb.clone(), e.tags[0].clone(), ctx.to_string())).or_default();
+         c.update(e, rules::HALF_LIFE);

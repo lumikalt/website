@@ -1,0 +1,45 @@
+diff --git a/src/rules.rs b/src/rules.rs
+index 1f60270..b80e01f 100644
+--- a/src/rules.rs
++++ b/src/rules.rs
+@@ -16,6 +16,10 @@ pub fn default_rules() -> Vec<Rule> {
+         Rule { verb: "used", ctx: None, effect: Effect::Amplify, base: 25 },
+         Rule { verb: "fled", ctx: None, effect: Effect::CostDown, base: 8 },
+         Rule { verb: "damaged_by", ctx: Some("low_hp"), effect: Effect::Trigger, base: 5 },
++        // Kills of an enemy type: "Wolf Mastery" (the name template has no "Slayer" suffix).
++        Rule { verb: "killed", ctx: None, effect: Effect::Amplify, base: 5 },
++        // Compound: acting while in the volcano.
++        Rule { verb: "used", ctx: Some("volcano"), effect: Effect::CostDown, base: 15 },
+     ]
+ }
+ 
+@@ -28,11 +32,18 @@ pub struct RuleSystem {
+     /// Keyed by (verb, tag, context filter). The filter is "" for "any context".
+     pub counters: BTreeMap<(Tag, Tag, Tag), Counter>,
+     granted: BTreeSet<(Effect, Tag, u8)>,
++    /// Anti-grind: an event is ignored while its counter's decayed `rate` is above this.
++    rate_cap: Option<f32>,
+ }
+ 
+ impl RuleSystem {
+     pub fn new(rules: Vec<Rule>) -> Self {
+-        Self { rules, counters: BTreeMap::new(), granted: BTreeSet::new() }
++        Self { rules, counters: BTreeMap::new(), granted: BTreeSet::new(), rate_cap: None }
++    }
++
++    pub fn with_rate_cap(mut self, cap: Option<f32>) -> Self {
++        self.rate_cap = cap;
++        self
+     }
+ 
+     /// Feed one event, get back any skills it earned.
+@@ -47,6 +58,9 @@ impl RuleSystem {
+             for tag in &e.tags {
+                 let key = (e.verb.clone(), tag.clone(), ctx_key.clone());
+                 let counter = self.counters.entry(key).or_default();
++                if self.rate_cap.is_some_and(|cap| counter.rate_at(e.t, HALF_LIFE) > cap) {
++                    continue;
++                }
+                 counter.update(e, HALF_LIFE);
+ 
+                 // Tier n needs base * 3^(n-1) events: 10, 30, 90 for base 10.

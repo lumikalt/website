@@ -1,0 +1,24 @@
+{
+  "id": "types",
+  "title": "Event, counter and skill types",
+  "rev": "366c5373455870556079c16811698a4b6fb5f89d",
+  "date": "2026-11-13",
+  "files": [
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "src/main.rs",
+      "status": "same"
+    },
+    {
+      "path": "src/types.rs",
+      "status": "same"
+    }
+  ]
+}

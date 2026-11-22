@@ -1,0 +1,25 @@
+diff --git a/src/main.rs b/src/main.rs
+index 920df50..01ffe54 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -34,6 +34,20 @@ fn main() -> std::io::Result<()> {
+         return Ok(());
+     }
+ 
++    // `cargo run -- costs [fights] [seeds]` shows what CostDown saves once actions cost hp.
++    if args.get(1).map(String::as_str) == Some("costs") {
++        let num = |i: usize, default| args.get(i).and_then(|s| s.parse().ok()).unwrap_or(default);
++        compare::costs(num(2, 150) as u32, num(3, 20) as u32);
++        return Ok(());
++    }
++
++    // `cargo run -- loopcheck [fights] [seeds]` scores the model on streams where skills change play.
++    if args.get(1).map(String::as_str) == Some("loopcheck") {
++        let num = |i: usize, default| args.get(i).and_then(|s| s.parse().ok()).unwrap_or(default);
++        return predict::loop_check(num(2, 150) as u32, num(3, 10) as u32)
++            .map_err(|e| std::io::Error::other(e.to_string()));
++    }
++
+     // `cargo run -- predict [policy] [fights] [seed]` compares the trained model with the rules.
+     if args.get(1).map(String::as_str) == Some("predict") {
+         let policy = args.get(2).map_or("daredevil", String::as_str);

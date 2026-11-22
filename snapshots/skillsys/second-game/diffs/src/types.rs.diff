@@ -1,0 +1,35 @@
+diff --git a/src/types.rs b/src/types.rs
+index f50b4a1..ef0352c 100644
+--- a/src/types.rs
++++ b/src/types.rs
+@@ -52,6 +52,7 @@ pub enum Effect {
+ 
+ #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+ pub struct Skill {
++    /// The thing the skill is about, then any qualifiers (contexts) that narrow it: ["poison", "low_hp"].
+     pub subject: Vec<Tag>,
+     pub effect: Effect,
+     pub tier: u8,
+@@ -60,14 +61,20 @@ pub struct Skill {
+ 
+ impl Skill {
+     pub fn name(&self) -> String {
+-        let subject = self.subject.iter().flat_map(|s| s.split('_')).map(capitalize).collect::<Vec<_>>().join(" ");
++        let words = |s: &str| s.split('_').map(capitalize).collect::<Vec<_>>().join(" ");
+         let suffix = match self.effect {
+             Effect::Resist => "Resistance",
+             Effect::Amplify => "Mastery",
+             Effect::CostDown => "Efficiency",
+             Effect::Trigger => "Survivor",
+         };
+-        format!("{subject} {suffix} Lv {}", self.tier)
++        let (subject, qualifiers) = self.subject.split_first().map_or(("", &[][..]), |(s, q)| (s, q));
++        let qualifiers = if qualifiers.is_empty() {
++            String::new()
++        } else {
++            format!(" ({})", qualifiers.iter().map(|q| words(q)).collect::<Vec<_>>().join(", "))
++        };
++        format!("{} {suffix}{qualifiers} Lv {}", words(subject), self.tier)
+     }
+ }
+ 
