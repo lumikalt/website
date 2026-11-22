@@ -60,3 +60,42 @@ t-jp {
   }
 
 }
+
+// tables, the numbers line up on the right and the first column names the row
+table {
+  display: block;
+  max-width: 100%;
+  margin: 24px 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.7em;
+  line-height: 1.2;
+
+  th,
+  td {
+    padding: 6px 14px;
+    border: $border;
+    white-space: nowrap;
+    text-align: right;
+    text-shadow: $accent1-shadow-light;
+  }
+
+  th:first-child,
+  td:first-child {
+    text-align: left;
+  }
+
+  th {
+    background: $shade;
+    color: $heading;
+    font-weight: normal;
+  }
+
+  tbody tr:nth-child(even) {
+    background: $active-tint;
+  }
+
+  tbody tr:hover {
+    background: rgba($accent1, 0.12);
+  }
+}
