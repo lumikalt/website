@@ -1,12 +1,13 @@
 // Builds the masks used by the ASCII dissolve page transition.
-// Each level is a tile of cells that are either solid, a glyph or empty,
+// Each level is a tile of 2px cells that are either solid or empty,
 // and cells only ever get added as the level rises so the dissolve is monotonic.
 
 const levels = 8;
-const cell = 16;
-const cols = 12;
-const rows = 9;
-const glyphs = "#%&@*+=:;/\\|<>[]{}";
+const cell = 2;
+const cols = 96;
+const rows = 72;
+// above 1 makes the hidden (black) cells win for most of the dissolve
+const skew = 2.2;
 const styleId = "dissolve-masks";
 
 function seeded(seed: number) {
@@ -19,9 +20,6 @@ function seeded(seed: number) {
 function buildCss() {
   const rand = seeded(1337);
   const threshold = Array.from({ length: cols * rows }, () => rand());
-  const glyph = Array.from({ length: cols * rows }, () =>
-    glyphs[Math.floor(rand() * glyphs.length)]
-  );
 
   const canvas = document.createElement("canvas");
   canvas.width = cols * cell;
@@ -31,14 +29,10 @@ function buildCss() {
 
   if (!ctx) return "";
 
-  ctx.font = `bold ${cell - 2}px monospace`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-
   const masks: string[] = [];
 
   for (let level = 0; level <= levels; level++) {
-    const density = level / levels;
+    const density = (level / levels) ** skew;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -46,11 +40,7 @@ function buildCss() {
       const x = (i % cols) * cell;
       const y = Math.floor(i / cols) * cell;
 
-      if (threshold[i] < density) {
-        ctx.fillRect(x, y, cell, cell);
-      } else if (threshold[i] < density + 0.14) {
-        ctx.fillText(glyph[i], x + cell / 2, y + cell / 2 + 1);
-      }
+      if (threshold[i] < density) ctx.fillRect(x, y, cell, cell);
     }
 
     masks.push(`url("${canvas.toDataURL()}")`);
