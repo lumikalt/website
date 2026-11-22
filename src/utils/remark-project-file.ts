@@ -3,7 +3,7 @@
 //
 // A post is split into stages with a leaf directive. Everything after it, up to
 // the next one, belongs to that stage. Text before the first directive is the
-// intro and is always shown.
+// intro, a stage of its own that comes first on the bar (before any commit).
 //
 //   ::stage{id=rules}
 //
@@ -161,7 +161,17 @@ export default function remarkProjectFile() {
 
     expand(intro);
 
-    const children = [...intro];
+    const children: any[] = [];
+
+    if (intro.length) {
+      children.push(
+        wrap("section", intro, {
+          className: ["project-stage"],
+          id: "stage-intro",
+          dataStage: "intro"
+        })
+      );
+    }
 
     for (const section of sections) {
       expand(section.nodes, section.id);
@@ -177,6 +187,7 @@ export default function remarkProjectFile() {
     // everything the bar and the explorer need, for every stage of the project
     const data = {
       project,
+      intro: intro.length > 0,
       stages: all.map(({ id, title, rev, date, commits, files }) => ({
         id,
         title,

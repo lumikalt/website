@@ -17,6 +17,8 @@ interface FileEntry {
 }
 
 interface Stage {
+  // the intro comes before any commit, so it has no files to explore
+  root?: boolean;
   id: string;
   title: string;
   rev: string;
@@ -26,6 +28,7 @@ interface Stage {
 
 interface Data {
   project: string;
+  intro?: boolean;
   stages: Stage[];
 }
 
@@ -230,8 +233,8 @@ function show(id: string) {
 
   section.classList.add("active");
 
-  if (!section.querySelector(".explorer")) {
-    section.append(explorer(data, stage));
+  if (!section.querySelector(".stage-next")) {
+    if (!stage.root) section.append(explorer(data, stage));
 
     const next = data.stages[data.stages.indexOf(stage) + 1];
 
@@ -297,7 +300,7 @@ function build(data: Data) {
 
     node.href = `#${stage.id}`;
     node.dataset.stage = stage.id;
-    node.title = `${stage.rev} ${stage.title}`;
+    node.title = stage.root ? stage.title : `${stage.rev} ${stage.title}`;
     node.append(el("span", "stage-dot"), el("span", "stage-label", stage.title));
     item.append(ticks, node);
     list.append(item);
@@ -345,6 +348,12 @@ function load() {
   if (!script) return;
 
   const data = JSON.parse(script.textContent ?? "null") as Data;
+
+  // the intro is the first stop on the bar
+  if (data.intro) {
+    data.stages.unshift({ root: true, id: "intro", title: "intro", rev: "", commits: [], files: [] });
+  }
+
   const bar = build(data);
 
   document.body.append(bar);
