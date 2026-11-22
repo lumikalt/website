@@ -765,6 +765,24 @@ html[data-astro-transition-fallback="new"] body {
       line-height: 1.3;
       border: 0;
     }
+
+    // a grid, so that a line can have a background of its own as wide as the longest line
+    pre code {
+      display: grid;
+      min-width: max-content;
+    }
+
+    // the lines are as wide as the pane, so a mark reaches both edges
+    .line {
+      margin: 0 -12px;
+      padding: 0 12px;
+    }
+
+    // a translucent tint and a mark on the left edge, the text keeps its colors and its contrast
+    .line.changed {
+      background: rgba($accent1, 0.16);
+      box-shadow: inset 3px 0 0 $accent1;
+    }
   }
 }
 

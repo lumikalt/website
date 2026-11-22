@@ -104,7 +104,8 @@ function explorer(data: Data, stage: Stage) {
     // a file the stage did not touch has no diff to show
     if (!canDiff) variant = "full";
 
-    name.textContent = file.path;
+    // the full view of a changed file has its changed lines marked
+    name.textContent = file.path + (variant === "full" && file.status === "modified" ? " · changed lines marked" : "");
     toggle.hidden = !canDiff;
     toggle.textContent = variant === "diff" ? "show full file" : "show changes";
     tree.querySelectorAll("button.file").forEach(button => {

@@ -18,8 +18,31 @@ export function getStaticPaths() {
     sh: "bash"
   };
 
-  const paths: { params: Record<string, string>; props: { code: string; lang: string } }[] = [];
+  const paths: { params: Record<string, string>; props: { code: string; lang: string; changed: number[] } }[] = [];
   const root = "snapshots";
+
+  // The line numbers a diff adds or changes in the new file, to mark them in the full view.
+  // A new file is all new, and marking every line of it says nothing.
+  const addedLines = (diff: string): number[] => {
+    if (/^new file mode/m.test(diff)) return [];
+
+    const lines: number[] = [];
+    let next = 0;
+
+    for (const line of diff.split("\n")) {
+      const hunk = line.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+
+      if (hunk) {
+        next = Number(hunk[1]);
+      } else if (next && line.startsWith("+")) {
+        lines.push(next++);
+      } else if (next && line.startsWith(" ")) {
+        next++;
+      }
+    }
+
+    return lines;
+  };
 
   const walk = (dir: string, base = ""): string[] =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
@@ -34,10 +57,15 @@ export function getStaticPaths() {
 
       for (const file of walk(path.join(dir, "files"))) {
         const lang = languages[path.extname(file).slice(1)] ?? "text";
+        const diff = path.join(dir, "diffs", `${file}.diff`);
 
         paths.push({
           params: { project, stage, variant: "full", file },
-          props: { code: fs.readFileSync(path.join(dir, "files", file), "utf8"), lang }
+          props: {
+            code: fs.readFileSync(path.join(dir, "files", file), "utf8"),
+            lang,
+            changed: fs.existsSync(diff) ? addedLines(fs.readFileSync(diff, "utf8")) : []
+          }
         });
       }
 
@@ -46,7 +74,7 @@ export function getStaticPaths() {
       for (const file of fs.existsSync(diffs) ? walk(diffs) : []) {
         paths.push({
           params: { project, stage, variant: "diff", file: file.replace(/\.diff$/, "") },
-          props: { code: fs.readFileSync(path.join(diffs, file), "utf8"), lang: "diff" }
+          props: { code: fs.readFileSync(path.join(diffs, file), "utf8"), lang: "diff", changed: [] }
         });
       }
     }
@@ -55,7 +83,19 @@ export function getStaticPaths() {
   return paths;
 }
 
-const { code, lang } = Astro.props;
+const { code, lang, changed } = Astro.props;
+const marked = new Set<number>(changed);
+
+// Shiki calls this for every line, the marked ones get a class that the page's styles pick up.
+const transformers = marked.size
+  ? [
+      {
+        line(this: any, node: any, line: number) {
+          if (marked.has(line)) this.addClassToHast(node, "changed");
+        }
+      }
+    ]
+  : [];
 ---
 
 <!doctype html>
@@ -66,6 +106,6 @@ const { code, lang } = Astro.props;
     <title>file</title>
   </head>
   <body>
-    <Code code={code} lang={lang as any} />
+    <Code code={code} lang={lang as any} transformers={transformers} />
   </body>
 </html>
