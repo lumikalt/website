@@ -1,8 +1,81 @@
 {
   "id": "gru",
+  "index": 3,
   "title": "A GRU imitates the rules",
   "rev": "6cf5c07212751524cf2a3afc63e666a897559d49",
   "date": "2026-11-13",
+  "commits": [
+    {
+      "sha": "9422659",
+      "date": "2026-11-13",
+      "subject": "Run every bot and write event and grant logs"
+    },
+    {
+      "sha": "31b68b4",
+      "date": "2026-11-13",
+      "subject": "Add forest_hunter bot"
+    },
+    {
+      "sha": "3fa9b51",
+      "date": "2026-11-13",
+      "subject": "Grant Amplify for kills"
+    },
+    {
+      "sha": "4495c28",
+      "date": "2026-11-13",
+      "subject": "Add compound rule: acting in the volcano lowers cost"
+    },
+    {
+      "sha": "75728fe",
+      "date": "2026-11-13",
+      "subject": "Add grinder bot"
+    },
+    {
+      "sha": "9579a4d",
+      "date": "2026-11-13",
+      "subject": "Add optional rate cap against grinding"
+    },
+    {
+      "sha": "923aef1",
+      "date": "2026-11-13",
+      "subject": "Add random bot policies"
+    },
+    {
+      "sha": "906d11e",
+      "date": "2026-11-13",
+      "subject": "Add gen mode for the training dataset"
+    },
+    {
+      "sha": "d47979b",
+      "date": "2026-11-13",
+      "subject": "Add TODO"
+    },
+    {
+      "sha": "21208a0",
+      "date": "2026-11-13",
+      "subject": "Add rustfmt config and format dataset.rs"
+    },
+    {
+      "sha": "7db51d4",
+      "date": "2026-11-13",
+      "subject": "Add nix flake with Rust and Python tooling, and direnv"
+    },
+    {
+      "sha": "1599ed8",
+      "date": "2026-11-13",
+      "subject": "Add pre-commit hook requiring formatted Rust and Python"
+    },
+    {
+      "sha": "d614871",
+      "date": "2026-11-13",
+      "subject": "Record event index on grant labels"
+    },
+    {
+      "sha": "6cf5c07",
+      "date": "2026-11-13",
+      "subject": "Add stage 1 GRU training and held-out evaluation"
+    }
+  ],
   "files": [
     {
       "path": ".envrc",

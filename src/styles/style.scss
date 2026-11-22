@@ -537,3 +537,128 @@ html[data-astro-transition-fallback="new"] body {
     mask-image: none;
   }
 }
+
+/* sidebar: git graph on top, site graph below */
+
+.nav-bar {
+  display: flex;
+  flex-direction: column;
+
+  .link-graph {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+}
+
+.git-panel {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 16px 8px;
+  scrollbar-width: thin;
+
+  .git-heading {
+    margin-bottom: 12px;
+    color: $dim;
+    font-size: 16px;
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // the lane every commit sits on
+  .git-rail {
+    position: relative;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 8px;
+      bottom: 8px;
+      border-left: 1px solid #555;
+    }
+  }
+
+  .git-row {
+    position: relative;
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 3px 0 3px 24px;
+    font-size: 16px;
+    line-height: 1.15;
+  }
+
+  .git-node {
+    position: absolute;
+    left: 1px;
+    top: 7px;
+    width: 9px;
+    height: 9px;
+    background: $bgitem;
+    border: 1px solid #828282;
+    border-radius: 50%;
+  }
+
+  .git-milestone .git-node {
+    left: 0;
+    width: 11px;
+    height: 11px;
+    border-radius: 0;
+  }
+
+  .git-sha {
+    flex: none;
+    color: $dim;
+  }
+
+  .git-title,
+  .git-subject {
+    color: #aaa;
+  }
+
+  .git-collapsed {
+    padding: 0 0 6px 24px;
+    color: $dim;
+    font-size: 14px;
+  }
+
+  .git-commits {
+    padding-bottom: 6px;
+
+    .git-row {
+      padding-left: 40px;
+    }
+
+    .git-node {
+      left: 6px;
+      width: 7px;
+      height: 7px;
+      top: 8px;
+    }
+  }
+
+  .git-stage.open {
+    .git-milestone .git-node {
+      background: $accent1;
+      border-color: $accent1;
+    }
+
+    .git-milestone .git-title {
+      color: $accent1;
+    }
+
+    .git-commit .git-node {
+      border-color: $accent1;
+    }
+
+    .git-commit .git-sha {
+      color: #ac9ab8;
+    }
+  }
+}

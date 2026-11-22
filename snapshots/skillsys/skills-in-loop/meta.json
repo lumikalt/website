@@ -1,8 +1,36 @@
 {
   "id": "skills-in-loop",
+  "index": 8,
   "title": "Skills in the loop",
   "rev": "e46053b094f342de9073c23e4003c80a08858cd5",
   "date": "2026-11-15",
+  "commits": [
+    {
+      "sha": "1658f6e",
+      "date": "2026-11-14",
+      "subject": "Probe next-event pretraining for label efficiency"
+    },
+    {
+      "sha": "28fb8e6",
+      "date": "2026-11-14",
+      "subject": "Check an LLM teacher against the rules on four bots"
+    },
+    {
+      "sha": "f9083b0",
+      "date": "2026-11-14",
+      "subject": "Flag rules a blind teacher keeps dropping"
+    },
+    {
+      "sha": "0c7ede7",
+      "date": "2026-11-14",
+      "subject": "Give CostDown real costs in the arena sim"
+    },
+    {
+      "sha": "e46053b",
+      "date": "2026-11-15",
+      "subject": "Check the model on streams with skills in the loop"
+    }
+  ],
   "files": [
     {
       "path": ".envrc",

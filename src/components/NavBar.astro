@@ -6,10 +6,13 @@ const previewData = await getPageLinks();
 ---
 
 <aside class="nav-bar" transition:persist="nav">
+  <!-- filled by scripts/gitgraph.ts on pages that show project files -->
+  <section class="git-panel" aria-label="Commits covered by this post" hidden></section>
   <Graph />
   <script type="application/json" id="preview-data" set:html={JSON.stringify(previewData)} />
 </aside>
 
 <script>
   import "../scripts/preview";
+  import "../scripts/gitgraph";
 </script>

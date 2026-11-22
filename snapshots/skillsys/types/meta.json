@@ -1,8 +1,21 @@
 {
   "id": "types",
+  "index": 0,
   "title": "Event, counter and skill types",
   "rev": "366c5373455870556079c16811698a4b6fb5f89d",
   "date": "2026-11-13",
+  "commits": [
+    {
+      "sha": "0430e9d",
+      "date": "2026-11-13",
+      "subject": "Scaffold cargo project"
+    },
+    {
+      "sha": "366c537",
+      "date": "2026-11-13",
+      "subject": "Add event, counter and skill types"
+    }
+  ],
   "files": [
     {
       "path": ".gitignore",

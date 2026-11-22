@@ -1,8 +1,41 @@
 {
   "id": "final",
+  "index": 9,
   "title": "Where it ended up",
   "rev": "52607aff66548989a598af4fb8ca260b60a092bf",
   "date": "2026-11-15",
+  "commits": [
+    {
+      "sha": "a2ee9ca",
+      "date": "2026-11-15",
+      "subject": "Add low-health Trigger and rest CostDown rules from the teacher"
+    },
+    {
+      "sha": "57057e8",
+      "date": "2026-11-15",
+      "subject": "Record the fresh-bot teacher check"
+    },
+    {
+      "sha": "d9dcda7",
+      "date": "2026-11-15",
+      "subject": "Add potion CostDown rule and count shared counters once"
+    },
+    {
+      "sha": "af35056",
+      "date": "2026-11-15",
+      "subject": "Repeat the transfer and replay experiments over three seeds"
+    },
+    {
+      "sha": "f52f366",
+      "date": "2026-11-15",
+      "subject": "Make the encounter cap the default and give the model a counted flag"
+    },
+    {
+      "sha": "52607af",
+      "date": "2026-11-15",
+      "subject": "Ignore __pycache__ and mark the potion rule as taken"
+    }
+  ],
   "files": [
     {
       "path": ".envrc",

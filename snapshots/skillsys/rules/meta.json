@@ -1,8 +1,16 @@
 {
   "id": "rules",
+  "index": 2,
   "title": "The rule-based System",
   "rev": "b8cb38b39497f0f387d243ecf68a9a472d76e688",
   "date": "2026-11-13",
+  "commits": [
+    {
+      "sha": "b8cb38b",
+      "date": "2026-11-13",
+      "subject": "Add rule-based skill System"
+    }
+  ],
   "files": [
     {
       "path": ".gitignore",

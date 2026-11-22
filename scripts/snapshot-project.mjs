@@ -42,7 +42,7 @@ for (const [name, project] of Object.entries(manifest)) {
 
   let previous;
 
-  for (const stage of project.stages) {
+  for (const [index, stage] of project.stages.entries()) {
     const rev = git(repo, "rev-parse", "--verify", `${stage.rev}^{commit}`)
       .toString()
       .trim();
@@ -54,6 +54,24 @@ for (const [name, project] of Object.entries(manifest)) {
       .split("\0")
       .filter(Boolean)
       .filter(file => !matches(file, project.ignore ?? []));
+
+    // the commits this stage adds on top of the previous one, oldest first
+    const commits = git(
+      repo,
+      "log",
+      "--reverse",
+      "--format=%h%x09%ad%x09%s",
+      "--date=short",
+      previous ? `${previous}..${rev}` : rev
+    )
+      .toString()
+      .split("\n")
+      .filter(Boolean)
+      .map(line => {
+        const [sha, commitDate, ...subject] = line.split("\t");
+
+        return { sha, date: commitDate, subject: subject.join("\t") };
+      });
 
     const files = [];
 
@@ -102,7 +120,11 @@ for (const [name, project] of Object.entries(manifest)) {
 
     fs.writeFileSync(
       path.join(out, stage.id, "meta.json"),
-      JSON.stringify({ id: stage.id, title: stage.title, rev, date, files }, null, 2)
+      JSON.stringify(
+        { id: stage.id, index, title: stage.title, rev, date, commits, files },
+        null,
+        2
+      )
     );
 
     console.log(`${name}/${stage.id} @ ${rev.slice(0, 7)}: ${files.length} files`);

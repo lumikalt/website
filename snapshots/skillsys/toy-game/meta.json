@@ -1,8 +1,16 @@
 {
   "id": "toy-game",
+  "index": 1,
   "title": "A toy game and four bots",
   "rev": "9f95ea7ee67777a8edc645694dcefac698b8a18f",
   "date": "2026-11-13",
+  "commits": [
+    {
+      "sha": "9f95ea7",
+      "date": "2026-11-13",
+      "subject": "Add toy game and four bot policies"
+    }
+  ],
   "files": [
     {
       "path": ".gitignore",

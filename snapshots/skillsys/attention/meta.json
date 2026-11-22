@@ -1,8 +1,31 @@
 {
   "id": "attention",
+  "index": 4,
   "title": "Counter features and attention",
   "rev": "165a0842aa332d45b30a28c5530675431a4e433f",
   "date": "2026-11-13",
+  "commits": [
+    {
+      "sha": "6f0c91e",
+      "date": "2026-11-13",
+      "subject": "Record stage 1 results"
+    },
+    {
+      "sha": "fdefe31",
+      "date": "2026-11-13",
+      "subject": "Export counter features with the dataset"
+    },
+    {
+      "sha": "97df7e0",
+      "date": "2026-11-13",
+      "subject": "Add counter features to the model (stage 2)"
+    },
+    {
+      "sha": "165a084",
+      "date": "2026-11-13",
+      "subject": "Add attention over counter tokens (stage 3)"
+    }
+  ],
   "files": [
     {
       "path": ".envrc",

@@ -1,8 +1,31 @@
 {
   "id": "rust-inference",
+  "index": 5,
   "title": "The model runs from Rust",
   "rev": "c9dbc8d9b53ccd5c207d96743ab233e6a16b6055",
   "date": "2026-11-14",
+  "commits": [
+    {
+      "sha": "10d5258",
+      "date": "2026-11-14",
+      "subject": "Add tag anonymization and held-out tag test"
+    },
+    {
+      "sha": "72fb072",
+      "date": "2026-11-14",
+      "subject": "Add held-out compound test"
+    },
+    {
+      "sha": "b840e69",
+      "date": "2026-11-14",
+      "subject": "Add biome context anonymization"
+    },
+    {
+      "sha": "c9dbc8d",
+      "date": "2026-11-14",
+      "subject": "Load the trained model in Rust with tract"
+    }
+  ],
   "files": [
     {
       "path": ".envrc",

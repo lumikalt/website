@@ -1,8 +1,31 @@
 {
   "id": "transfer",
+  "index": 7,
   "title": "Fine-tuning and forgetting",
   "rev": "6e4a72e5cecfa196b2579fb358f19eb5ad78461a",
   "date": "2026-11-14",
+  "commits": [
+    {
+      "sha": "ad99a54",
+      "date": "2026-11-14",
+      "subject": "Train on either game or both"
+    },
+    {
+      "sha": "a9949b5",
+      "date": "2026-11-14",
+      "subject": "Add fine-tuning flags and record the transfer curve"
+    },
+    {
+      "sha": "fe4208f",
+      "date": "2026-11-14",
+      "subject": "Add freeze option and record the forgetting check"
+    },
+    {
+      "sha": "6e4a72e",
+      "date": "2026-11-14",
+      "subject": "Add replay and learning-rate flags, record the fix for forgetting"
+    }
+  ],
   "files": [
     {
       "path": ".envrc",

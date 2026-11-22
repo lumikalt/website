@@ -1,8 +1,51 @@
 {
   "id": "second-game",
+  "index": 6,
   "title": "A second toy game",
   "rev": "4fc3c75f717de920fcbd6a97481fafaa92e7c549",
   "date": "2026-11-14",
+  "commits": [
+    {
+      "sha": "81c9612",
+      "date": "2026-11-14",
+      "subject": "Add ONNX export"
+    },
+    {
+      "sha": "304be99",
+      "date": "2026-11-14",
+      "subject": "Add count embedding for sharp thresholds"
+    },
+    {
+      "sha": "b7f8cbf",
+      "date": "2026-11-14",
+      "subject": "Record anon-ctx precision trade-off"
+    },
+    {
+      "sha": "33fb135",
+      "date": "2026-11-14",
+      "subject": "Add partial biome shuffling and record the trade-off"
+    },
+    {
+      "sha": "01ac82c",
+      "date": "2026-11-14",
+      "subject": "Qualify compound skill subjects with their context"
+    },
+    {
+      "sha": "f89a123",
+      "date": "2026-11-14",
+      "subject": "Add budget cap and skill effects in the sim"
+    },
+    {
+      "sha": "47f48a6",
+      "date": "2026-11-14",
+      "subject": "Add per-encounter cap against grinding"
+    },
+    {
+      "sha": "4fc3c75",
+      "date": "2026-11-14",
+      "subject": "Add second toy game and per-game dataset output"
+    }
+  ],
   "files": [
     {
       "path": ".envrc",

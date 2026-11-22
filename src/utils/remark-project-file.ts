@@ -98,6 +98,13 @@ function tree(files: { path: string; status: string }[]) {
 export default function remarkProjectFile() {
   return (root: any, file: any) => {
     const fallback = file?.data?.astro?.frontmatter?.project as string | undefined;
+    // the stages a post shows, so the sidebar can draw their commits
+    const used = new Map<string, Map<string, any>>();
+    const note = (project: string, meta: any) => {
+      if (!used.has(project)) used.set(project, new Map());
+
+      used.get(project)!.set(meta.id, meta);
+    };
 
     visit(root, "code", (node: any, index: number | undefined, parent: any) => {
       if (index === undefined || !parent) return;
@@ -114,8 +121,9 @@ export default function remarkProjectFile() {
             text("figcaption", `project files · ${meta.title}`),
             { type: "code", lang: "text", value: tree(meta.files) }
           ],
-          { className: ["project-file"] }
+          { className: ["project-file"], dataStage: opts.stage, dataProject: project }
         );
+        note(project!, meta);
 
         return;
       }
@@ -168,9 +176,39 @@ export default function remarkProjectFile() {
         );
       }
 
+      note(project, meta);
       parent.children[index] = wrap("figure", children, {
-        className: ["project-file"]
+        className: ["project-file"],
+        dataStage: opts.stage,
+        dataProject: project
       });
     });
+
+    // one json blob per post for the sidebar's git graph
+    for (const [project, stages] of used) {
+      const data = {
+        project,
+        stages: [...stages.values()]
+          .sort((a, b) => a.index - b.index)
+          .map(({ id, title, rev, date, commits }) => ({
+            id,
+            title,
+            rev: rev.slice(0, 7),
+            date,
+            commits
+          }))
+      };
+
+      root.children.push({
+        type: "paragraph",
+        data: {
+          hName: "script",
+          hProperties: { type: "application/json", id: "project-graph-data" }
+        },
+        children: [
+          { type: "text", value: JSON.stringify(data).replaceAll("<", "\\u003c") }
+        ]
+      });
+    }
   };
 }
