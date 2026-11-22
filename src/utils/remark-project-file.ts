@@ -24,6 +24,7 @@ import { visit } from "unist-util-visit";
 
 const languages: Record<string, string> = {
   rs: "rust",
+  cu: "cpp",
   py: "python",
   toml: "toml",
   nix: "nix",
