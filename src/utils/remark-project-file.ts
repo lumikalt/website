@@ -57,6 +57,17 @@ function text(hName: string, value: string) {
   };
 }
 
+// a snippet from the middle of a file loses the indentation it only had for its context
+function dedent(code: string) {
+  const lines = code.split("\n");
+  const indents = lines
+    .filter(line => line.trim())
+    .map(line => line.match(/^[ \t]*/)![0].length);
+  const strip = indents.length ? Math.min(...indents) : 0;
+
+  return lines.map(line => line.slice(Math.min(strip, line.length))).join("\n");
+}
+
 function stages(project: string) {
   const dir = path.join("snapshots", project);
 
@@ -138,7 +149,7 @@ export default function remarkProjectFile() {
         } else if (opts.lines) {
           const [from, to = from] = opts.lines.split("-").map(Number);
 
-          shown = full.split("\n").slice(from - 1, to).join("\n");
+          shown = dedent(full.split("\n").slice(from - 1, to).join("\n"));
           caption += ` · lines ${from}–${to}`;
         }
 
