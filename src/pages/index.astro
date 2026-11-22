@@ -3,6 +3,7 @@ import "../styles/style.scss";
 
 import BaseHead from "../components/BaseHead.astro";
 import NavBar from "../components/NavBar.astro";
+import Graph from "../components/Graph.astro";
 ---
 
 <!DOCTYPE html>
@@ -19,14 +20,16 @@ import NavBar from "../components/NavBar.astro";
     <div class="frame">
       <article>
         <header class="center">
-          <h2 transition:animate="slide">connection obsolete</h2>
+          <h2>connection obsolete</h2>
         </header>
 
-        <main transition:animate="slide">
+        <main>
           <p>name: lumi</p>
           <p>pronouns: it/its, 3pp</p>
           <p>age: Do <span class="highlight">not</span> ask.</p>
         </main>
+
+        <Graph />
       </article>
     </div>
   </body>

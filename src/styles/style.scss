@@ -345,3 +345,165 @@ hr {
 .blog {
   @include meta.load-css("blog.scss");
 }
+
+/* ascii dissolve page transition (keyframes come from scripts/dissolve.ts) */
+
+$dissolve-time: 320ms;
+
+.frame {
+  view-transition-name: frame;
+}
+
+.nav-bar {
+  view-transition-name: nav;
+}
+
+::view-transition {
+  pointer-events: none;
+  background: $bg;
+}
+
+::view-transition-old(root),
+::view-transition-old(nav) {
+  display: none;
+}
+
+::view-transition-new(root),
+::view-transition-new(nav) {
+  animation: none;
+}
+
+::view-transition-old(frame),
+::view-transition-new(frame) {
+  mask-size: 192px 144px;
+  mask-repeat: repeat;
+  -webkit-mask-size: 192px 144px;
+  -webkit-mask-repeat: repeat;
+  image-rendering: pixelated;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(frame) {
+  animation: ascii-depart $dissolve-time steps(1, end) both;
+}
+
+::view-transition-new(frame) {
+  animation: ascii-arrive $dissolve-time steps(1, end) both;
+}
+
+/* browsers without native view transitions */
+html[data-astro-transition-fallback="old"] .frame {
+  animation: ascii-depart 160ms steps(1, end) both;
+  mask-size: 192px 144px;
+}
+
+html[data-astro-transition-fallback="new"] .frame {
+  animation: ascii-arrive $dissolve-time steps(1, end) both;
+  mask-size: 192px 144px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(frame),
+  ::view-transition-new(frame),
+  html[data-astro-transition-fallback] .frame {
+    animation: none;
+    mask-image: none;
+  }
+}
+
+/* link graph */
+
+.link-graph {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  aspect-ratio: 4 / 3;
+  margin: 32px auto 0;
+  border: $border;
+  background: $bgitem;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    shape-rendering: crispEdges;
+    touch-action: pan-y;
+    overflow: hidden;
+  }
+
+  line {
+    stroke: #a2a2a2;
+    stroke-opacity: 0.45;
+    stroke-width: 1;
+  }
+
+  line.lit {
+    stroke: $accent1;
+    stroke-opacity: 1;
+  }
+
+  .graph-node {
+    cursor: grab;
+    transition: none;
+    text-shadow: none;
+    outline: none;
+
+    &:active {
+      cursor: grabbing;
+    }
+
+    rect,
+    circle:not(.node-hit-area) {
+      fill: #c7c7c7;
+      stroke: #000;
+      stroke-width: 1;
+    }
+
+    text {
+      font-family: "CozetteVector", monospace;
+      font-size: 20px;
+      fill: $fg;
+      text-shadow: none;
+      paint-order: stroke;
+      stroke: #000;
+      stroke-width: 3px;
+      pointer-events: none;
+    }
+
+    .node-hit-area {
+      fill: transparent;
+      stroke: none;
+    }
+
+    &.current rect,
+    &.current circle:not(.node-hit-area),
+    &.focused rect,
+    &.focused circle:not(.node-hit-area),
+    &.linked rect,
+    &.linked circle:not(.node-hit-area) {
+      fill: $accent1;
+    }
+
+    &.current text,
+    &.focused text {
+      fill: $accent1;
+    }
+  }
+
+  &.has-focus .graph-node:not(.focused):not(.linked) {
+    opacity: 0.45;
+  }
+
+  .graph-fallback {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 24px;
+    overflow: auto;
+    background: $bg;
+
+    a {
+      text-decoration: underline dashed;
+    }
+  }
+}

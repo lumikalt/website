@@ -56,5 +56,8 @@ const { title, description, author, needsLatex = false } = Astro.props;
   }
 </>
 
-<ClientRouter />
+<ClientRouter fallback="animate" />
+<script>
+  import "../scripts/dissolve";
+</script>
 <Analytics />

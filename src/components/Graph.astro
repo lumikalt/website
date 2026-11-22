@@ -1,0 +1,55 @@
+---
+import { getCollection } from "astro:content";
+
+interface Props {
+  current?: string;
+}
+
+const { current = Astro.url.pathname.replace(/\/$/, "") || "/" } = Astro.props;
+
+const posts = (await getCollection("blog")).sort(
+  (a, b) => a.data.date.valueOf() - b.data.date.valueOf()
+);
+
+const pages = [
+  { id: "/", title: "home" },
+  { id: "/about", title: "about" },
+  { id: "/blog", title: "blog" },
+  { id: "/contacts", title: "contacts" },
+  { id: "/changelog", title: "changelog" }
+];
+
+const nodes = [
+  ...pages.map(page => ({
+    id: page.id,
+    href: page.id,
+    title: page.title,
+    kind: "page"
+  })),
+  ...posts.map(post => ({
+    id: `/blog/${post.id}`,
+    href: `/blog/${post.id}/`,
+    title: post.data.title,
+    kind: "post"
+  }))
+];
+
+const edges = [
+  ...pages.filter(page => page.id !== "/").map(page => ["/", page.id]),
+  ...posts.map(post => ["/blog", `/blog/${post.id}`])
+];
+
+const data = { current, nodes, edges };
+---
+
+<div class="link-graph" data-current={current}>
+  <script type="application/json" data-graph-data set:html={JSON.stringify(data)} />
+  <svg role="group" aria-label="Page connections"></svg>
+  <ul class="graph-fallback">
+    {nodes.map(node => <li><a href={node.href}>{node.title}</a></li>)}
+  </ul>
+</div>
+
+<script>
+  import "../scripts/graph";
+</script>
