@@ -1,11 +1,9 @@
 {
   mkShell,
   nodejs_24,
-  nodePackages,
+  pnpm,
 }:
-let
-  pnpm = nodePackages.pnpm;
-in mkShell {
+mkShell {
   nativeBuildInputs = [ nodejs_24 ];
   buildInputs = [ pnpm ];
 }
