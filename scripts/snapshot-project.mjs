@@ -3,7 +3,13 @@
 // at build time (the site only builds from this repo).
 //
 // usage: node scripts/snapshot-project.mjs [project]
-// config: snapshots.json
+// config: snapshots.json, a project lists its stages in one of two ways
+//   "stages": [{ "id", "rev", "title" }]   explicit commits
+//   "tags": "max-subarray/*"               every tag matching the glob, in version order,
+//                                          the id is what follows the glob's prefix and the
+//                                          title is the tag message's first line
+// "base" is a branch the stages grew from (main for super-performance), the first stage
+// is then compared with the merge-base so only what the branch added counts as new.
 // output: snapshots/<project>/<stage>/{meta.json,files/**,diffs/**}
 
 import { execFileSync } from "node:child_process";
@@ -40,9 +46,38 @@ for (const [name, project] of Object.entries(manifest)) {
 
   fs.rmSync(out, { recursive: true, force: true });
 
+  let stages = project.stages;
+
+  if (project.tags) {
+    const prefix = project.tags.replace(/\*$/, "");
+
+    stages = git(
+      repo,
+      "tag",
+      "--list",
+      project.tags,
+      "--sort=version:refname",
+      "--format=%(refname:short)%09%(contents:subject)"
+    )
+      .toString()
+      .split("\n")
+      .filter(Boolean)
+      .map(line => {
+        const [name, ...title] = line.split("\t");
+
+        return { id: name.slice(prefix.length), rev: name, title: title.join("\t") || name };
+      });
+  }
+
+  if (!stages?.length) throw new Error(`${name} has no stages`);
+
   let previous;
 
-  for (const [index, stage] of project.stages.entries()) {
+  if (project.base) {
+    previous = git(repo, "merge-base", project.base, stages[0].rev).toString().trim();
+  }
+
+  for (const [index, stage] of stages.entries()) {
     const rev = git(repo, "rev-parse", "--verify", `${stage.rev}^{commit}`)
       .toString()
       .trim();
@@ -60,6 +95,7 @@ for (const [name, project] of Object.entries(manifest)) {
       repo,
       "log",
       "--reverse",
+      "--first-parent",
       "--format=%h%x09%ad%x09%s",
       "--date=short",
       previous ? `${previous}..${rev}` : rev

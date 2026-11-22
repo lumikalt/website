@@ -14,5 +14,11 @@
       { "id": "skills-in-loop", "rev": "e46053b", "title": "Skills in the loop" },
       { "id": "final", "rev": "52607af", "title": "Where it ended up" }
     ]
+  },
+  "max-subarray": {
+    "repo": "~/code/super-performance",
+    "tags": "max-subarray/*",
+    "base": "main",
+    "ignore": ["Cargo.lock", "flake.lock", ".githooks/*", "problems/template/*"]
   }
 }
