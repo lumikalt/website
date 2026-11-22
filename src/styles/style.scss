@@ -47,6 +47,8 @@ html::after {
   border-bottom: 1px solid #555;
   animation: scan 2.8s infinite steps(48);
   z-index: 1;
+  // it sweeps over the text, so it must not catch the mouse or the cursor and text selection break
+  pointer-events: none;
 }
 
 /* main page style */
