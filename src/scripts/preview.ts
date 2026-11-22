@@ -35,7 +35,8 @@ function pages() {
 function lookup(link: HTMLAnchorElement) {
   if (link.closest(".hover-preview")) return undefined;
 
-  const url = new URL(link.href, location.href);
+  // svg anchors have an SVGAnimatedString for .href, so read the attribute
+  const url = new URL(link.getAttribute("href") ?? "", location.href);
 
   if (url.origin !== location.origin) return undefined;
 
