@@ -105,6 +105,11 @@ html {
   height: 100%;
   background-color: $bg;
   overflow: auto; /* ← scroll inside this area */
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   &::before,
   &::after {
