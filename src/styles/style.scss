@@ -566,7 +566,7 @@ html[data-astro-transition-fallback="new"] body {
   }
 
   .frame {
-    padding-bottom: 160px;
+    padding-bottom: 120px;
   }
 }
 
@@ -576,8 +576,7 @@ html[data-astro-transition-fallback="new"] body {
   right: 360px;
   bottom: 0;
   z-index: 5;
-  // room under the nodes for the longest labels, so opening the bar moves nothing and a click lands where it was aimed
-  padding: 36px 70px 0 32px;
+  padding: 36px 70px 56px 32px;
   // only sideways, a vertical overflow here would take the wheel from the page
   overflow-x: auto;
   overflow-y: hidden;
@@ -587,6 +586,8 @@ html[data-astro-transition-fallback="new"] body {
   font-size: 16px;
   // the page fades under the bar, only the nodes take clicks
   background: linear-gradient(to bottom, transparent, $bg 55%);
+  // opening the bar grows it upward, the nodes and labels move up with it
+  transition: padding-bottom 0.2s ease-out;
   pointer-events: none;
 
   // darkens the rest of the page while the bar is open
@@ -597,21 +598,45 @@ html[data-astro-transition-fallback="new"] body {
     z-index: -1;
     background: rgba(0, 0, 0, 0.45);
     opacity: 0;
-    transition: opacity 0.15s ease-out;
+    transition: opacity 0.2s ease-out;
+    pointer-events: none;
+  }
+
+  // the panel that the open bar rises from, as tall as the bar is when open
+  &::after {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 360px;
+    bottom: 0;
+    z-index: -1;
+    height: 167px;
+    background: $bgitem;
+    border-top: 1px solid #444;
+    box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.2s ease-out,
+      transform 0.2s ease-out;
     pointer-events: none;
   }
 
   ol {
     position: relative;
     display: flex;
-    // the items keep their own height, or the padding below would stretch them and move the nodes
-    align-items: flex-start;
     margin: 0;
-    // the room under the nodes for the labels, it is part of the list so the whole strip opens the bar
-    padding: 0 0 96px;
+    padding: 0;
     min-width: max-content;
     list-style: none;
     pointer-events: auto;
+  }
+
+  // the strip under the nodes belongs to the list, so hovering between two labels opens the bar too
+  ol::before {
+    content: "";
+    position: absolute;
+    inset: -8px 0 -56px;
   }
 
   li {
@@ -673,19 +698,34 @@ html[data-astro-transition-fallback="new"] body {
     overflow: hidden;
   }
 
-  // the bar becomes a solid panel, only the clamp on the labels is lifted so no text moves sideways
   &:has(ol:hover) {
-    background: $bg;
-    box-shadow: inset 0 1px 0 #444;
+    padding-bottom: 120px;
 
     &::before {
       opacity: 1;
+    }
+
+    &::after {
+      opacity: 1;
+      transform: none;
+    }
+
+    // the bar has grown upward, so the strip that held the pointer is now below the list
+    ol::before {
+      bottom: -200px;
     }
 
     .stage-label {
       -webkit-line-clamp: unset;
       line-clamp: unset;
       overflow: visible;
+    }
+
+    // the whole column of a stage is its link, a click still finds it after the labels have moved up
+    .stage-node::after {
+      content: "";
+      position: absolute;
+      inset: -30px -60px -200px;
     }
   }
 
@@ -711,6 +751,11 @@ html[data-astro-transition-fallback="new"] body {
     right: 0;
     bottom: 300px;
     padding-inline: 16px 70px;
+
+    &::after {
+      right: 0;
+      bottom: 300px;
+    }
   }
 }
 
