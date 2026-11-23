@@ -2,11 +2,11 @@
   "id": "13-uiua",
   "index": 13,
   "title": "The same problem in Uiua on the GPU",
-  "rev": "906a1f48f995d6a62b920d28709305738b070fba",
+  "rev": "ed7647d67d72d6673830dd058a100c8f12de4dfa",
   "date": "2026-11-23",
   "commits": [
     {
-      "sha": "906a1f4",
+      "sha": "ed7647d",
       "date": "2026-11-23",
       "subject": "Add a Uiua version compiled to the GPU with gpuiua"
     }
@@ -102,6 +102,10 @@
     },
     {
       "path": "problems/max-subarray/uiua/max_subarray.ua",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/uiua/max_subarray.wgsl",
       "status": "added"
     },
     {

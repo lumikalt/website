@@ -5,9 +5,9 @@
 //! It computes in `f32` by default, which holds integers up to 2^24 exactly, and in `f64` with `--f64` on an adapter that supports it.
 //! The answer is checked against Kadane's algorithm, so an input whose running sums leave that range fails the check instead of passing quietly.
 //!
-//! cargo run --release -- [--f64] [--reps N] [--sizes 20,24,26] [--interpreter] [--profile]
+//! cargo run --release -- [--f64] [--reps N] [--sizes 20,24,26] [--interpreter] [--profile] [--wgsl N]
 
-use gpuiua::{Gpu, compile};
+use gpuiua::{ArgSpec, Gpu, Precision, compile};
 use std::time::Instant;
 use uiua::{Array, Uiua, Value};
 
@@ -68,6 +68,7 @@ fn main() -> Result<(), gpuiua::Error> {
     let mut use_f64 = false;
     let mut interpreter = false;
     let mut profile = false;
+    let mut wgsl = None;
     let mut args = std::env::args().skip(1);
 
     while let Some(arg) = args.next() {
@@ -75,12 +76,27 @@ fn main() -> Result<(), gpuiua::Error> {
             "--f64" => use_f64 = true,
             "--interpreter" => interpreter = true,
             "--profile" => profile = true,
+            "--wgsl" => wgsl = Some(args.next().expect("--wgsl needs an exponent").parse::<u32>().unwrap()),
             "--reps" => reps = args.next().expect("--reps needs a number").parse().unwrap(),
             "--sizes" => {
                 exponents = args.next().expect("--sizes needs a list").split(',').map(|e| e.parse().unwrap()).collect()
             }
             other => panic!("unknown option {other}"),
         }
+    }
+
+    // The shaders for one size, as they are written to `max_subarray.wgsl`.
+    if let Some(exponent) = wgsl {
+        let precision = if use_f64 { Precision::F64 } else { Precision::F32 };
+        let shaders = compile(SOURCE, "MaxSub")?.wgsl_for(precision, &[ArgSpec::shape(&[1usize << exponent])])?;
+
+        println!(
+            "// The shaders gpuiua makes from max_subarray.ua for 2^{exponent} values in {precision:?}, one per stage."
+        );
+        println!("// cargo run --release -- --wgsl {exponent}{}", if use_f64 { " --f64" } else { "" });
+        println!("\n{shaders}");
+
+        return Ok(());
     }
 
     let gpu = if use_f64 { Gpu::new_f64()? } else { Gpu::new()? };

@@ -571,6 +571,17 @@ each of the two scans has a stage over the whole array that takes 0.32 and 0.36 
 the scans write their results to memory and the next stage reads them back, where the cuda version keeps everything in registers and reads the input once.
 i did not try to fuse them.
 
+the shaders are kept in the project too, `max_subarray.wgsl` in the file explorer below, one per stage, as `gpuiua` writes them for 2^24 values.
+this is the second stage, the scan of the whole array.
+
+```wgsl file=problems/max-subarray/uiua/max_subarray.wgsl lines=188-258
+```
+
+a workgroup of 64 threads takes a block of 16384 values and walks through it in tiles of 2048.
+it loads a tile into workgroup memory, each thread sums its own run of 32 values, the 64 run totals are scanned together, and each thread adds the total before its run.
+the sum carried from the previous blocks comes from the stage before, which scanned the 1024 block totals.
+that is the standard shape of a parallel scan, and nobody had to write it for this problem.
+
 ## what this shows
 
 - the biggest win was the first one, from quadratic to linear, and it was about 8000 times.
