@@ -1,0 +1,137 @@
+diff --git a/problems/max-subarray/src/lib.rs b/problems/max-subarray/src/lib.rs
+index 034aaa6..bae4839 100644
+--- a/problems/max-subarray/src/lib.rs
++++ b/problems/max-subarray/src/lib.rs
+@@ -245,6 +245,120 @@ pub fn locate_simd(input: &[i32]) -> Span {
+     locate(input, simd_gather)
+ }
+ 
++/// Takes in the next value, starting a new run when the one so far is below zero.
++/// Written as the compare that `kadane` uses, which the compiler turns into a branch.
++/// The restart is marked as rare, so the branch costs nothing while it is guessed right.
++/// The version in `kadane_span` is tested as `ending_here < 0` and becomes conditional moves instead.
++#[inline(always)]
++fn step(ending_here: &mut i64, start: &mut usize, i: usize, x: i32) {
++    let x = x as i64;
++    let continued = *ending_here + x;
++
++    // The same test as the run being below zero, but written as the compare that kadane uses.
++    if x > continued {
++        std::hint::cold_path();
++        *ending_here = x;
++        *start = i;
++    } else {
++        *ending_here = continued;
++    }
++}
++
++/// `kadane_span` with the restart marked as rare.
++pub fn kadane_span_branch(input: &[i32]) -> Span {
++    assert!(!input.is_empty(), "the subarray has to be non-empty");
++
++    let mut best = Span { start: 0, end: 1, sum: input[0] as i64 };
++    let mut start = 0;
++    let mut ending_here = best.sum;
++
++    for (i, &x) in input.iter().enumerate().skip(1) {
++        step(&mut ending_here, &mut start, i, x);
++
++        if ending_here > best.sum {
++            best = Span { start, end: i + 1, sum: ending_here };
++        }
++    }
++
++    best
++}
++
++/// `kadane_span_two_best` with the restart marked as rare.
++pub fn kadane_span_branch_two_best(input: &[i32]) -> Span {
++    assert!(!input.is_empty(), "the subarray has to be non-empty");
++
++    let first = Span { start: 0, end: 1, sum: input[0] as i64 };
++    let mut best_even = first;
++    let mut best_odd = Span { start: 0, end: 0, sum: i64::MIN };
++    let mut start = 0;
++    let mut ending_here = first.sum;
++    let (pairs, rest) = input[1..].as_chunks::<2>();
++
++    for (p, pair) in pairs.iter().enumerate() {
++        let i = 1 + 2 * p;
++
++        step(&mut ending_here, &mut start, i, pair[0]);
++
++        if ending_here > best_odd.sum {
++            best_odd = Span { start, end: i + 1, sum: ending_here };
++        }
++
++        step(&mut ending_here, &mut start, i + 1, pair[1]);
++
++        if ending_here > best_even.sum {
++            best_even = Span { start, end: i + 2, sum: ending_here };
++        }
++    }
++
++    for (j, &x) in rest.iter().enumerate() {
++        let i = 1 + 2 * pairs.len() + j;
++
++        step(&mut ending_here, &mut start, i, x);
++
++        if ending_here > best_odd.sum {
++            best_odd = Span { start, end: i + 1, sum: ending_here };
++        }
++    }
++
++    if best_odd.sum > best_even.sum || (best_odd.sum == best_even.sum && best_odd.end < best_even.end) {
++        best_odd
++    } else {
++        best_even
++    }
++}
++
++/// `locate` with the restart marked as rare.
++fn locate_branch(input: &[i32], find_sum: fn(&[i32]) -> i64) -> Span {
++    assert!(!input.is_empty(), "the subarray has to be non-empty");
++
++    let target = find_sum(input);
++    let mut start = 0;
++    let mut ending_here = input[0] as i64;
++
++    if ending_here == target {
++        return Span { start, end: 1, sum: target };
++    }
++
++    for (i, &x) in input.iter().enumerate().skip(1) {
++        step(&mut ending_here, &mut start, i, x);
++
++        if ending_here == target {
++            return Span { start, end: i + 1, sum: target };
++        }
++    }
++
++    unreachable!("the best sum is the sum of some run");
++}
++
++pub fn locate_branch_two_best(input: &[i32]) -> Span {
++    locate_branch(input, kadane_two_best)
++}
++
++#[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
++pub fn locate_branch_simd(input: &[i32]) -> Span {
++    locate_branch(input, simd_gather)
++}
++
+ /// What is known about a stretch of the input, enough to join it with its neighbours.
+ #[derive(Clone, Copy)]
+ struct Summary {
+@@ -595,6 +709,11 @@ pub const SPAN_VARIANTS: &[SpanVariant] = &[
+     SpanVariant { name: "locate_two_best", run: locate_two_best, max_n: usize::MAX },
+     #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
+     SpanVariant { name: "locate_simd", run: locate_simd, max_n: usize::MAX },
++    SpanVariant { name: "kadane_span_branch", run: kadane_span_branch, max_n: usize::MAX },
++    SpanVariant { name: "kadane_span_branch_two_best", run: kadane_span_branch_two_best, max_n: usize::MAX },
++    SpanVariant { name: "locate_branch_two_best", run: locate_branch_two_best, max_n: usize::MAX },
++    #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
++    SpanVariant { name: "locate_branch_simd", run: locate_branch_simd, max_n: usize::MAX },
+ ];
+ 
+ #[cfg(test)]

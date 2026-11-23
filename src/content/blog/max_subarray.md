@@ -39,7 +39,7 @@ the unit is GiB/s of input read, so bigger is better and the values can be compa
 the laptop raises and lowers its clock by itself, and it did so in the middle of my first measurements, which made some of them useless.
 for the final runs the fast cores were held at their top clock of 4.7 GHz, and the counters show about 4.6.
 
-the last two steps ran on a rented gpu instead, which has its own description in the first of them.
+the two gpu steps ran on a rented gpu instead, which has its own description in the first of them.
 
 ::stage{id=00-naive}
 
@@ -417,6 +417,112 @@ the cuda version was written by hand, with every summary in registers and the jo
 tiles of 2048 values and more are much slower, which looks like a limit on what the compiler can keep on the chip, but that is a guess.
 without access to the counters i could not see where the time goes.
 
+::stage{id=11-span}
+
+## a tangent, where the run is
+
+the problem asks for the sum, but when the answer is used for something it is usually the run itself that is wanted, where it starts and where it ends.
+that is a small change to the answer and it turned out to change the speed more than anything in the first steps.
+
+several runs can have the best sum, so the answer needs a rule.
+here it is the run that ends first and, of those, the one that starts first.
+the reference for this is the quadratic version again, and the tests use values between -3 and 3 so that ties are common.
+
+```rust file=problems/max-subarray/src/lib.rs lines=78-84
+```
+
+kadane's algorithm only has to remember one more thing, where the run it is on began.
+when the run so far is below zero the next value starts a new one, and when the best sum is beaten the start and the end are stored with it.
+
+```rust file=problems/max-subarray/src/lib.rs lines=119-143
+```
+
+the other way is to leave the fast version as it is.
+find the sum with `kadane_two_best` or `simd_gather`, then walk the input once more and stop at the first value where the run reaches that sum.
+that second pass keeps no best sum, only the start, and it stops early.
+
+```rust file=problems/max-subarray/src/lib.rs lines=208-237
+```
+
+these are cycles per value on the same core and the same data as the earlier steps.
+the clock was a little lower, 4.3 to 4.6 GHz, for the runs of this tangent, and cycles do not depend on it.
+
+| values | kadane | kadane_two_best | kadane_span | kadane_span_two_best | locate_two_best | locate_simd |
+| --- | --- | --- | --- | --- | --- | --- |
+| 16K | 2.00 | 1.23 | 4.05 | 3.38 | 1.90 | 3.92 |
+| 1M | 2.01 | 1.23 | 4.08 | 3.37 | 5.47 | 4.89 |
+| 64M | 2.33 | 1.73 | 4.06 | 3.41 | 6.00 | 5.05 |
+
+`kadane_span` takes twice as long as `kadane` for one extra variable, 4.1 cycles and 14 instructions per value against 2.0 and 7.5.
+two accumulators help less than before, 3.4 cycles.
+
+the locating versions depend on where the answer is, because the second pass stops there.
+on this data the best run ends at 16 percent of the input at 16K values, and at 99 percent at 1M and 98 percent at 64M, so only the first size gets the early exit.
+when the answer is late it is two full passes, and that is worse than one slow one.
+at 16K `locate_simd` is the small input flaw of the vector version again.
+
+::stage{id=12-span-branch}
+
+## the restart as a branch
+
+the instructions of `kadane_span` show why it is slow.
+in `kadane` the restart was a branch that the processor guesses right nearly every time, so the running sum cost one add.
+here the compiler turned the restart into conditional moves.
+
+```asm
+test   rcx, rcx            ; the run so far
+cmovle rcx, r14            ; not above zero, so it becomes zero (r14 holds zero)
+cmovs  r8, rbx             ; below zero, so the start becomes this index
+add    rcx, r15            ; plus the value
+```
+
+the next value has to wait for the test, the move and the add, and that is the chain.
+it is the same dependency problem as before with a different variable.
+
+the compiler turns a conditional into a branch when it looks like the better choice, and it did so for kadane's `max`.
+writing the restart with the same compare as kadane gets the branch back, and the code also marks it as rare.
+i changed both at once and did not test whether the mark matters.
+
+```rust file=problems/max-subarray/src/lib.rs lines=248-265
+```
+
+the loop is now the compare for the restart and the compare for the best run, and both are branches that are almost never taken.
+
+```asm
+movsxd r14, dword ptr [rsi + 4*rbx]   ; the next value
+add    rcx, r14                       ; the run so far plus the value
+cmp    rcx, r14
+jl     start_over                     ; the value alone is larger
+cmp    rcx, rax                       ; the best sum so far
+jle    next                           ; not beaten
+```
+
+| values | kadane_span | kadane_span_branch | kadane_span_branch_two_best | locate_branch_two_best | locate_branch_simd |
+| --- | --- | --- | --- | --- | --- |
+| 16K | 4.05 | 2.15 | 2.30 | 1.47 | 3.55 |
+| 1M | 4.08 | 2.27 | 2.26 | 2.73 | 2.47 |
+| 64M | 4.06 | 2.26 | 2.48 | 3.69 | 2.74 |
+
+that is 1.8 times faster, and about as fast as `kadane`, which takes 2.0 to 2.4 cycles.
+the start and the end cost 5.5 more instructions per value, 13.0 against 7.5, and the core runs them in the time it was already spending.
+a second accumulator no longer helps, 2.26 against 2.27 at 1M, because the best sum is no longer what the loop waits for.
+i did not look further into what limits it now.
+
+the locating versions are at best a little behind the one pass, 2.5 to 2.7 cycles against 2.3 at 1M, and they only win when the best run ends early.
+
+there is a catch, and it is the one from the first step.
+on the data that drifts down, values between -3000 and 1000 at 1M values, the branches are no longer guessed right.
+
+| 1M values, -3000 to 1000 | cycles per value |
+| --- | --- |
+| kadane | 9.5 |
+| kadane_span | 4.1 |
+| kadane_span_branch | 12.9 |
+
+the conditional moves of the slow version do not depend on the data, so on this data it is three times faster than the branch version and more than twice as fast as kadane.
+on the friendly data it is the worst, and the compiler's choice for it was not wrong, only a bet on different data.
+which of the two to use depends on what the real inputs look like.
+
 ## what this shows
 
 - the biggest win was the first one, from quadratic to linear, and it was about 8000 times.
@@ -426,6 +532,7 @@ without access to the counters i could not see where the time goes.
 - the gpu is 36 to 44 times faster than the laptop on the same input, and reaches 87 percent of what a plain read of its memory gives.
 - the first version in cuTile has a shorter kernel and is half as fast as the one in cuda, and the tile size alone moves it by a factor of two.
 - threads on a chip with fast and slow cores need care, using every thread was slower than one, and leaving the slow cores out helped.
+- asking for where the best run is, not only its sum, doubled the time at first because the compiler chose conditional moves, and a branch fixed it on friendly data, and on data that drifts down it is three times slower than those conditional moves.
 - the measurements needed as much work as the code, the laptop changed its own clock in the middle of runs and the speed of kadane depends on the data.
 
 ## what i would do next
@@ -433,5 +540,7 @@ without access to the counters i could not see where the time goes.
 - try more than two accumulators, and a version of the running sum without the branch.
 - write the version that transposes in registers instead of gathering.
 - fix the small input case, which is slower than kadane.
+- make the second pass that finds the run faster, it is a scalar loop and it costs more than the vector pass before it.
+- find out whether the mark that the restart is rare matters, or only the way the compare is written.
 - find out where the cuTile version loses its time, which needs a machine where the profiler can read the counters.
 - try the cuda version on a stock 24 GB card, and with the clocks locked if the machine allows it.

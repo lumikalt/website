@@ -1,0 +1,100 @@
+{
+  "id": "12-span-branch",
+  "index": 12,
+  "title": "The restart as a branch",
+  "rev": "670c126b5490bbb4d8c6856d7a150acb95b19743",
+  "date": "2026-11-23",
+  "commits": [
+    {
+      "sha": "670c126",
+      "date": "2026-11-23",
+      "subject": "Mark the restart of a run as rare"
+    }
+  ],
+  "files": [
+    {
+      "path": ".cargo/config.toml",
+      "status": "same"
+    },
+    {
+      "path": ".envrc",
+      "status": "same"
+    },
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "README.md",
+      "status": "same"
+    },
+    {
+      "path": "flake.nix",
+      "status": "same"
+    },
+    {
+      "path": "harness/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/data.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/environment.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/lib.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/rng.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/benches/variants.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/cuda/max_subarray.cu",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/cutile/.gitignore",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/cutile/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/cutile/src/main.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/examples/run.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/perf.sh",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "same"
+    }
+  ]
+}

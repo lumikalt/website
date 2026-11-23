@@ -1,0 +1,100 @@
+{
+  "id": "11-span",
+  "index": 11,
+  "title": "Where the best run is, not only its sum",
+  "rev": "68ef4cfe9188ae328a4778b8b1d39c53ae17276e",
+  "date": "2026-11-23",
+  "commits": [
+    {
+      "sha": "68ef4cf",
+      "date": "2026-11-23",
+      "subject": "Find where the best run is, not only its sum"
+    }
+  ],
+  "files": [
+    {
+      "path": ".cargo/config.toml",
+      "status": "same"
+    },
+    {
+      "path": ".envrc",
+      "status": "same"
+    },
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "README.md",
+      "status": "same"
+    },
+    {
+      "path": "flake.nix",
+      "status": "same"
+    },
+    {
+      "path": "harness/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/data.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/environment.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/lib.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/rng.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/benches/variants.rs",
+      "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/cuda/max_subarray.cu",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/cutile/.gitignore",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/cutile/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/cutile/src/main.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/examples/run.rs",
+      "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/perf.sh",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "same"
+    }
+  ]
+}
