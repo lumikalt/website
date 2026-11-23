@@ -1,0 +1,116 @@
+{
+  "id": "13-uiua",
+  "index": 13,
+  "title": "The same problem in Uiua on the GPU",
+  "rev": "906a1f48f995d6a62b920d28709305738b070fba",
+  "date": "2026-11-23",
+  "commits": [
+    {
+      "sha": "906a1f4",
+      "date": "2026-11-23",
+      "subject": "Add a Uiua version compiled to the GPU with gpuiua"
+    }
+  ],
+  "files": [
+    {
+      "path": ".cargo/config.toml",
+      "status": "same"
+    },
+    {
+      "path": ".envrc",
+      "status": "same"
+    },
+    {
+      "path": ".gitignore",
+      "status": "same"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "README.md",
+      "status": "same"
+    },
+    {
+      "path": "flake.nix",
+      "status": "same"
+    },
+    {
+      "path": "harness/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/data.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/environment.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/lib.rs",
+      "status": "same"
+    },
+    {
+      "path": "harness/src/rng.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/benches/variants.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/cuda/max_subarray.cu",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/cutile/.gitignore",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/cutile/Cargo.toml",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/cutile/src/main.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/examples/run.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/perf.sh",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/lib.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/uiua/.gitignore",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/uiua/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/uiua/max_subarray.ua",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/uiua/src/main.rs",
+      "status": "added"
+    },
+    {
+      "path": "rustfmt.toml",
+      "status": "same"
+    }
+  ]
+}

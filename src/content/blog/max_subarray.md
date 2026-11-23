@@ -39,7 +39,7 @@ the unit is GiB/s of input read, so bigger is better and the values can be compa
 the laptop raises and lowers its clock by itself, and it did so in the middle of my first measurements, which made some of them useless.
 for the final runs the fast cores were held at their top clock of 4.7 GHz, and the counters show about 4.6.
 
-the two gpu steps ran on a rented gpu instead, which has its own description in the first of them.
+the gpu steps ran on a rented gpu instead, which has its own description in the first of them.
 
 ::stage{id=00-naive}
 
@@ -523,6 +523,54 @@ the conditional moves of the slow version do not depend on the data, so on this 
 on the friendly data it is the worst, and the compiler's choice for it was not wrong, only a bet on different data.
 which of the two to use depends on what the real inputs look like.
 
+::stage{id=13-uiua}
+
+## the last one, in uiua
+
+[uiua](https://www.uiua.org) is an array language where a program is a line of glyphs, and a loop is rarely written out.
+`gpuiua` is a compiler i have been writing that takes a uiua function and turns it into GPU compute shaders, with the sizes of the input baked in.
+it is not published, so the code in this step expects a checkout of it next to the other projects.
+
+the problem fits an array language.
+a run is the difference of two running sums, so the best run that ends at a value is its running sum minus the smallest running sum before it.
+that is the same formula the cuTile version used inside a tile, and here it is the whole program.
+
+```text file=problems/max-subarray/uiua/max_subarray.ua lines=1-5
+```
+
+read from the right, `⊂0\+` is the running sums with a zero in front, so a run can start at the first value.
+`⊃(↘¯1\↧|↘1)` makes two arrays from them, the running smallest without the last one and the sums without the first one.
+`-` subtracts one from the other, and `/↥` takes the largest.
+two scans, a subtraction and a reduction, and no loop to write.
+`gpuiua` knows how to run scans and reductions in parallel, so none of this is written for the GPU.
+
+the running sums of this input stay below 2^24, so the default `f32` shaders hold them exactly.
+the runner checks every answer against kadane, which would catch it if they did not.
+`f64` also works on the 4090, and it is the only safe choice for inputs of long runs of negative values, whose sums leave that range.
+
+these ran on a rented RTX 4090.
+the kernel time is the mean of ten runs with the data already on the card, and the last column includes the copy to the card and the answer back.
+
+| values | kernel f32 | kernel f64 | with copies, f32 | the uiua interpreter |
+| --- | --- | --- | --- | --- |
+| 2^20 (4 MiB) | 24 to 25 GiB/s | 27 GiB/s | 2.4 to 2.9 GiB/s | 12 ms |
+| 2^22 (16 MiB) | 55 GiB/s | 46 GiB/s | 3.8 GiB/s | 58 ms |
+| 2^24 (64 MiB) | 52 to 53 GiB/s | not run | 1.6 to 1.8 GiB/s | 313 ms |
+
+the interpreter column is the uiua interpreter on the instance's processor, on the same input, and the f64 column stops at 2^23 where it gives 39 GiB/s.
+the sizes stop there because the shaders use wgpu's default limit of 128 MiB for one buffer, and the running sums need one more value than the input.
+2^26 did not run, so these are smaller sizes than the cuda numbers above and not strictly comparable.
+
+at 64 MiB it is about 15 times slower than the cuda version, which reached 777 to 793 GiB/s, and 7 times slower than the first cuTile version.
+it is 2.7 times the vector version on the laptop, 52 against 19.5 GiB/s, but only while the data is already on the card.
+with the copies it is far slower than the laptop, so for a single answer it would not pay.
+
+the profiler of `gpuiua` shows where the time goes at 2^24.
+there are 8 shader stages and they add up to 1.13 ms, which is the 52 GiB/s.
+each of the two scans has a stage over the whole array that takes 0.32 and 0.36 ms, and the three stages that reduce blocks take 0.12 to 0.18 ms.
+the scans write their results to memory and the next stage reads them back, where the cuda version keeps everything in registers and reads the input once.
+i did not try to fuse them.
+
 ## what this shows
 
 - the biggest win was the first one, from quadratic to linear, and it was about 8000 times.
@@ -530,6 +578,7 @@ which of the two to use depends on what the real inputs look like.
 - then the vector version, 2.6 to 2.8 times faster than kadane.
 - on large inputs the memory system is the limit, one core gets most of it and two fast cores get about 10 to 20 percent more.
 - the gpu is 36 to 44 times faster than the laptop on the same input, and reaches 87 percent of what a plain read of its memory gives.
+- in uiua the whole solution is one line of two scans and a reduction, and it runs on the GPU without any GPU code, 15 times slower than the hand written cuda, and 2.7 times the laptop vector version while the data is already on the card.
 - the first version in cuTile has a shorter kernel and is half as fast as the one in cuda, and the tile size alone moves it by a factor of two.
 - threads on a chip with fast and slow cores need care, using every thread was slower than one, and leaving the slow cores out helped.
 - asking for where the best run is, not only its sum, doubled the time at first because the compiler chose conditional moves, and a branch fixed it on friendly data, and on data that drifts down it is three times slower than those conditional moves.
@@ -543,4 +592,5 @@ which of the two to use depends on what the real inputs look like.
 - make the second pass that finds the run faster, it is a scalar loop and it costs more than the vector pass before it.
 - find out whether the mark that the restart is rare matters, or only the way the compare is written.
 - find out where the cuTile version loses its time, which needs a machine where the profiler can read the counters.
+- let `gpuiua` use larger buffers, so the uiua version can run at 2^26 and above, and fuse its scans so it reads the input once.
 - try the cuda version on a stock 24 GB card, and with the clocks locked if the machine allows it.
