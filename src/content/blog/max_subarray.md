@@ -549,16 +549,19 @@ the runner checks every answer against kadane, which would catch it if they did 
 `f64` also works on the 4090, and it is the only safe choice for inputs of long runs of negative values, whose sums leave that range.
 
 these ran on a rented RTX 4090.
-the kernel time is the mean of ten runs with the data already on the card, and the last column includes the copy to the card and the answer back.
+the first three columns are gpuiua and the last is the uiua interpreter on the instance's processor, on the same input.
+the kernel time is the mean of ten runs with the data already on the card, and with copies it includes the copy to the card and the answer back.
+the times are worked out from the throughput the runner printed, which is in brackets.
 
-| values | kernel f32 | kernel f64 | with copies, f32 | the uiua interpreter |
+| values | gpuiua kernel, f32 | gpuiua with copies, f32 | gpuiua kernel, f64 | uiua interpreter |
 | --- | --- | --- | --- | --- |
-| 2^20 (4 MiB) | 24 to 25 GiB/s | 27 GiB/s | 2.4 to 2.9 GiB/s | 12 ms |
-| 2^22 (16 MiB) | 55 GiB/s | 46 GiB/s | 3.8 GiB/s | 58 ms |
-| 2^24 (64 MiB) | 52 to 53 GiB/s | not run | 1.6 to 1.8 GiB/s | 313 ms |
+| 2^20 (4 MiB) | 0.16 ms (24 to 25 GiB/s) | 1.4 to 1.6 ms (2.4 to 2.9 GiB/s) | 0.14 ms (27 GiB/s) | 12 ms (0.3 GiB/s) |
+| 2^22 (16 MiB) | 0.28 ms (55 GiB/s) | 4.1 ms (3.8 GiB/s) | 0.34 ms (46 GiB/s) | 58 ms (0.3 GiB/s) |
+| 2^24 (64 MiB) | 1.2 ms (52 to 53 GiB/s) | 35 to 39 ms (1.6 to 1.8 GiB/s) | not run | 313 ms (0.2 GiB/s) |
 
-the interpreter column is the uiua interpreter on the instance's processor, on the same input, and the f64 column stops at 2^23 where it gives 39 GiB/s.
-the sizes stop there because the shaders use wgpu's default limit of 128 MiB for one buffer, and the running sums need one more value than the input.
+the f64 column stops at 2^23 where it takes 0.8 ms and gives 39 GiB/s.
+at 2^24 the kernel is about 260 times faster than the interpreter, and with the copies it is about 8 times faster.
+the sizes stop at 2^24 because the shaders use wgpu's default limit of 128 MiB for one buffer, and the running sums need one more value than the input.
 2^26 did not run, so these are smaller sizes than the cuda numbers above and not strictly comparable.
 
 at 64 MiB it is about 15 times slower than the cuda version, which reached 777 to 793 GiB/s, and 7 times slower than the first cuTile version.
