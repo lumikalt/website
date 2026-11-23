@@ -319,6 +319,19 @@ function build(data: Data) {
     activate(node.dataset.stage!, true);
   });
 
+  // the bar is not inside the scrolling frame, so a wheel over it would scroll nothing
+  // vertical turns go to the page and sideways ones are left to scroll the bar itself
+  bar.addEventListener(
+    "wheel",
+    event => {
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+
+      event.preventDefault();
+      document.querySelector(".frame")?.scrollBy({ top: event.deltaY * (event.deltaMode === 1 ? 16 : 1) });
+    },
+    { passive: false }
+  );
+
   // left and right only count while the bar has focus, the site graph uses the arrows too
   bar.addEventListener("keydown", event => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];

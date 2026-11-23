@@ -566,7 +566,7 @@ html[data-astro-transition-fallback="new"] body {
   }
 
   .frame {
-    padding-bottom: 120px;
+    padding-bottom: 160px;
   }
 }
 
@@ -576,8 +576,12 @@ html[data-astro-transition-fallback="new"] body {
   right: 360px;
   bottom: 0;
   z-index: 5;
-  padding: 36px 70px 56px 32px;
+  // room under the nodes for the longest labels, so opening the bar moves nothing and a click lands where it was aimed
+  padding: 36px 70px 0 32px;
+  // only sideways, a vertical overflow here would take the wheel from the page
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
   scrollbar-width: none;
   font-family: "CozetteVector", monospace;
   font-size: 16px;
@@ -585,10 +589,26 @@ html[data-astro-transition-fallback="new"] body {
   background: linear-gradient(to bottom, transparent, $bg 55%);
   pointer-events: none;
 
+  // darkens the rest of the page while the bar is open
+  &::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transition: opacity 0.15s ease-out;
+    pointer-events: none;
+  }
+
   ol {
+    position: relative;
     display: flex;
+    // the items keep their own height, or the padding below would stretch them and move the nodes
+    align-items: flex-start;
     margin: 0;
-    padding: 0;
+    // the room under the nodes for the labels, it is part of the list so the whole strip opens the bar
+    padding: 0 0 96px;
     min-width: max-content;
     list-style: none;
     pointer-events: auto;
@@ -645,6 +665,28 @@ html[data-astro-transition-fallback="new"] body {
     line-height: 1.1;
     text-align: center;
     hyphens: none;
+    // two lines fit under the node, the rest shows when the bar opens
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  // the bar becomes a solid panel, only the clamp on the labels is lifted so no text moves sideways
+  &:has(ol:hover) {
+    background: $bg;
+    box-shadow: inset 0 1px 0 #444;
+
+    &::before {
+      opacity: 1;
+    }
+
+    .stage-label {
+      -webkit-line-clamp: unset;
+      line-clamp: unset;
+      overflow: visible;
+    }
   }
 
   .stage-node:hover .stage-label,
