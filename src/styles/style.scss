@@ -783,6 +783,11 @@ html[data-astro-transition-fallback="new"] body {
       padding: 0 12px;
     }
 
+    // an empty line has no text to give it a height, and in a grid it would shrink to nothing
+    .line:empty::before {
+      content: "\200b";
+    }
+
     // a translucent tint and a mark on the left edge, the text keeps its colors and its contrast
     .line.changed {
       background: rgba($accent1, 0.16);
