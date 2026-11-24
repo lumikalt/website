@@ -16,7 +16,7 @@ import remarkProjectFile from "./src/utils/remark-project-file";
 
 // https://astro.build/config
 export default defineConfig({
-  site: "https://puppy.fail",
+  site: "https://analog.garden/",
   integrations: [
     mdx(),
     // the explorer fragments are not pages
