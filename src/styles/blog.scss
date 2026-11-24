@@ -39,6 +39,12 @@ t-jp {
 .katex-html {
   display: none;
 }
+// code blocks that do not come from a file, the file ones set their own below
+pre {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
 .project-file {
   margin: 24px 0;
 
