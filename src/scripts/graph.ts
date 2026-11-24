@@ -357,6 +357,12 @@ function mount(container: HTMLElement) {
   settle();
 
   const observer = new ResizeObserver(() => {
+    const rect = svg.getBoundingClientRect();
+
+    // hidden, or shown again at the size it had, the layout stays as it was
+    if (rect.width === 0 || rect.height === 0) return;
+    if (Math.round(rect.width) === width && Math.round(rect.height) === height) return;
+
     resize();
     settle();
   });
