@@ -2,11 +2,11 @@
   "id": "12-span-branch",
   "index": 12,
   "title": "The restart as a branch",
-  "rev": "670c126b5490bbb4d8c6856d7a150acb95b19743",
+  "rev": "ebc6c0f7677e80fc79ea5ba1411761d0535a057a",
   "date": "2026-11-23",
   "commits": [
     {
-      "sha": "670c126",
+      "sha": "ebc6c0f",
       "date": "2026-11-23",
       "subject": "Mark the restart of a run as rare"
     }
@@ -89,8 +89,40 @@
       "status": "same"
     },
     {
+      "path": "problems/max-subarray/src/avx2.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/chains.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/kadane.rs",
+      "status": "modified"
+    },
+    {
       "path": "problems/max-subarray/src/lib.rs",
       "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/locate.rs",
+      "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/read.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/summary.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/threads.rs",
+      "status": "same"
     },
     {
       "path": "rustfmt.toml",

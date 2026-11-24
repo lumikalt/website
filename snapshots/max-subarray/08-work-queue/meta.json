@@ -2,11 +2,11 @@
   "id": "08-work-queue",
   "index": 8,
   "title": "A work queue instead of equal parts",
-  "rev": "0cd2f2568ce0ba9be9cad07a741de13b92925edb",
+  "rev": "b41ee5075e793516adf1fc24f27ec968f07ed0e0",
   "date": "2026-11-22",
   "commits": [
     {
-      "sha": "0cd2f25",
+      "sha": "b41ee50",
       "date": "2026-11-22",
       "subject": "Hand out pieces of the input from a queue"
     }
@@ -73,7 +73,35 @@
       "status": "same"
     },
     {
+      "path": "problems/max-subarray/src/avx2.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/chains.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/kadane.rs",
+      "status": "same"
+    },
+    {
       "path": "problems/max-subarray/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/read.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/summary.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/threads.rs",
       "status": "modified"
     },
     {

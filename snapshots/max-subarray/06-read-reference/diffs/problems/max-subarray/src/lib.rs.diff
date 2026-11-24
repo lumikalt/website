@@ -1,18 +1,20 @@
 diff --git a/problems/max-subarray/src/lib.rs b/problems/max-subarray/src/lib.rs
-index 12ee061..bc4ab0a 100644
+index a045b3a..f1bb5b8 100644
 --- a/problems/max-subarray/src/lib.rs
 +++ b/problems/max-subarray/src/lib.rs
-@@ -302,6 +302,13 @@ mod avx2 {
- #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
- pub use avx2::gather as simd_gather;
+@@ -8,6 +8,7 @@ mod avx2;
+ mod chains;
+ mod kadane;
+ mod naive;
++mod read;
+ mod summary;
  
-+/// Not a solution, the sum of all values, which reads every value once and does nothing else.
-+/// The benchmark prints it as a reference for what plain reading costs.
-+/// It is not a hard limit, a variant that reads several streams at once can beat it on big inputs.
-+pub fn read_sum(input: &[i32]) -> i64 {
-+    input.iter().map(|&x| x as i64).sum()
-+}
-+
- pub const VARIANTS: &[Variant] = &[
-     Variant { name: "naive", run: naive, max_n: 1 << 14 },
-     Variant { name: "kadane", run: kadane, max_n: usize::MAX },
+ #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
+@@ -15,6 +16,7 @@ pub use avx2::gather as simd_gather;
+ pub use chains::*;
+ pub use kadane::*;
+ pub use naive::*;
++pub use read::*;
+ 
+ /// One way of solving the problem.
+ pub struct Variant {

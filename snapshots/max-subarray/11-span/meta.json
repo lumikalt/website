@@ -2,11 +2,11 @@
   "id": "11-span",
   "index": 11,
   "title": "Where the best run is, not only its sum",
-  "rev": "68ef4cfe9188ae328a4778b8b1d39c53ae17276e",
+  "rev": "bccfdccb8e3a7c82c9cfc64fd4536bcf221d9085",
   "date": "2026-11-23",
   "commits": [
     {
-      "sha": "68ef4cf",
+      "sha": "bccfdcc",
       "date": "2026-11-23",
       "subject": "Find where the best run is, not only its sum"
     }
@@ -89,8 +89,40 @@
       "status": "same"
     },
     {
+      "path": "problems/max-subarray/src/avx2.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/chains.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/kadane.rs",
+      "status": "modified"
+    },
+    {
       "path": "problems/max-subarray/src/lib.rs",
       "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/locate.rs",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
+      "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/read.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/summary.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/threads.rs",
+      "status": "same"
     },
     {
       "path": "rustfmt.toml",

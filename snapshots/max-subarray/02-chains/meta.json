@@ -2,11 +2,11 @@
   "id": "02-chains",
   "index": 2,
   "title": "Independent chains, which do not help",
-  "rev": "171c513b493cd1c015029ce9b6d2660a8ac1fbe7",
+  "rev": "fd264aeea3a48c3668dadb0cc88e999dd13e5e21",
   "date": "2026-11-22",
   "commits": [
     {
-      "sha": "171c513",
+      "sha": "fd264ae",
       "date": "2026-11-22",
       "subject": "Run Kadane on several stretches at once"
     }
@@ -65,8 +65,24 @@
       "status": "same"
     },
     {
+      "path": "problems/max-subarray/src/chains.rs",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/src/kadane.rs",
+      "status": "same"
+    },
+    {
       "path": "problems/max-subarray/src/lib.rs",
       "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/summary.rs",
+      "status": "added"
     },
     {
       "path": "rustfmt.toml",

@@ -2,11 +2,11 @@
   "id": "13-uiua",
   "index": 13,
   "title": "The same problem in Uiua on the GPU",
-  "rev": "ed7647d67d72d6673830dd058a100c8f12de4dfa",
+  "rev": "e6c479f5192a40edf531867069742bc2729b87c4",
   "date": "2026-11-23",
   "commits": [
     {
-      "sha": "ed7647d",
+      "sha": "e6c479f",
       "date": "2026-11-23",
       "subject": "Add a Uiua version compiled to the GPU with gpuiua"
     }
@@ -89,7 +89,39 @@
       "status": "same"
     },
     {
+      "path": "problems/max-subarray/src/avx2.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/chains.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/kadane.rs",
+      "status": "same"
+    },
+    {
       "path": "problems/max-subarray/src/lib.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/locate.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/read.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/summary.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/threads.rs",
       "status": "same"
     },
     {

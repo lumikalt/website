@@ -1,81 +1,24 @@
 diff --git a/problems/max-subarray/src/lib.rs b/problems/max-subarray/src/lib.rs
-index bc4ab0a..dee2f82 100644
+index f1bb5b8..c5e59ea 100644
 --- a/problems/max-subarray/src/lib.rs
 +++ b/problems/max-subarray/src/lib.rs
-@@ -225,6 +225,11 @@ mod avx2 {
-     /// A block is `LANES` stretches of `STEPS` values, the stretches of a block are neighbours.
-     /// Each step gathers one value from each stretch.
-     pub fn gather(input: &[i32]) -> i64 {
-+        summary(input).best
-+    }
-+
-+    /// The summary of the whole input, so that results of several stretches can be joined.
-+    pub fn summary(input: &[i32]) -> Summary {
-         assert!(!input.is_empty(), "the subarray has to be non-empty");
+@@ -10,6 +10,7 @@ mod kadane;
+ mod naive;
+ mod read;
+ mod summary;
++mod threads;
  
-         let block = LANES * STEPS;
-@@ -254,7 +259,7 @@ mod avx2 {
-             total = Some(total.map_or(rest, |t| t.then(rest)));
-         }
+ #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
+ pub use avx2::gather as simd_gather;
+@@ -17,6 +18,7 @@ pub use chains::*;
+ pub use kadane::*;
+ pub use naive::*;
+ pub use read::*;
++pub use threads::*;
  
--        total.unwrap().best
-+        total.unwrap()
-     }
- 
-     #[target_feature(enable = "avx2")]
-@@ -309,6 +314,51 @@ pub fn read_sum(input: &[i32]) -> i64 {
-     input.iter().map(|&x| x as i64).sum()
- }
- 
-+/// The summary of a stretch with the fastest single-thread code available.
-+fn fast_summary(input: &[i32]) -> Summary {
-+    #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
-+    {
-+        avx2::summary(input)
-+    }
-+
-+    #[cfg(not(all(target_arch = "x86_64", target_feature = "avx2")))]
-+    {
-+        let mut summary = Summary::of(input[0]);
-+
-+        for &x in &input[1..] {
-+            summary.push(x);
-+        }
-+
-+        summary
-+    }
-+}
-+
-+/// The fewest values worth giving to a thread, below this the cost of starting it is larger than the work.
-+const MIN_PART: usize = 1 << 16;
-+
-+/// Cuts the input in one equal part per thread and joins the parts at the end.
-+pub fn threads_equal(input: &[i32]) -> i64 {
-+    assert!(!input.is_empty(), "the subarray has to be non-empty");
-+
-+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-+    let parts = threads.min(input.len() / MIN_PART).max(1);
-+
-+    // A single part is not worth a thread.
-+    if parts == 1 {
-+        return fast_summary(input).best;
-+    }
-+
-+    let len = input.len().div_ceil(parts);
-+
-+    let summaries: Vec<Summary> = std::thread::scope(|scope| {
-+        let handles: Vec<_> = input.chunks(len).map(|part| scope.spawn(|| fast_summary(part))).collect();
-+
-+        handles.into_iter().map(|handle| handle.join().unwrap()).collect()
-+    });
-+
-+    summaries.into_iter().reduce(Summary::then).unwrap().best
-+}
-+
- pub const VARIANTS: &[Variant] = &[
-     Variant { name: "naive", run: naive, max_n: 1 << 14 },
-     Variant { name: "kadane", run: kadane, max_n: usize::MAX },
-@@ -323,6 +373,7 @@ pub const VARIANTS: &[Variant] = &[
+ /// One way of solving the problem.
+ pub struct Variant {
+@@ -44,6 +46,7 @@ pub const VARIANTS: &[Variant] = &[
      Variant { name: "chains16_unchecked", run: chains16_unchecked, max_n: usize::MAX },
      #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
      Variant { name: "simd_gather", run: simd_gather, max_n: usize::MAX },
@@ -83,7 +26,7 @@ index bc4ab0a..dee2f82 100644
  ];
  
  #[cfg(test)]
-@@ -385,7 +436,7 @@ mod tests {
+@@ -99,7 +102,7 @@ mod tests {
          // Around the block size of the SIMD variants, where their loops change shape.
          let block = 8 * 4096;
  

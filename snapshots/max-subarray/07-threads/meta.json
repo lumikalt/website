@@ -2,11 +2,11 @@
   "id": "07-threads",
   "index": 7,
   "title": "One equal part per thread",
-  "rev": "8efe5ef0f99ec20c07a951cc355b678c8477577c",
+  "rev": "5f98d478a436f99156148ac0efdeec795483c770",
   "date": "2026-11-22",
   "commits": [
     {
-      "sha": "8efe5ef",
+      "sha": "5f98d47",
       "date": "2026-11-22",
       "subject": "Split the input across threads"
     }
@@ -73,8 +73,36 @@
       "status": "same"
     },
     {
+      "path": "problems/max-subarray/src/avx2.rs",
+      "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/chains.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/kadane.rs",
+      "status": "same"
+    },
+    {
       "path": "problems/max-subarray/src/lib.rs",
       "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/read.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/summary.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/threads.rs",
+      "status": "added"
     },
     {
       "path": "rustfmt.toml",

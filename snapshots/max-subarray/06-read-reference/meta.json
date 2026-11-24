@@ -2,11 +2,11 @@
   "id": "06-read-reference",
   "index": 6,
   "title": "A plain read to compare against",
-  "rev": "98e4abe108174408a0e7b9aeac7175f7b42c1aa5",
+  "rev": "f123aaa31996f5d01e998f9043ec3e399710b964",
   "date": "2026-11-22",
   "commits": [
     {
-      "sha": "98e4abe",
+      "sha": "f123aaa",
       "date": "2026-11-22",
       "subject": "Add a plain read to compare against"
     }
@@ -73,8 +73,32 @@
       "status": "same"
     },
     {
+      "path": "problems/max-subarray/src/avx2.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/chains.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/kadane.rs",
+      "status": "same"
+    },
+    {
       "path": "problems/max-subarray/src/lib.rs",
       "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/read.rs",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/src/summary.rs",
+      "status": "same"
     },
     {
       "path": "rustfmt.toml",

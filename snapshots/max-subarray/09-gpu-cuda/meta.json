@@ -2,11 +2,11 @@
   "id": "09-gpu-cuda",
   "index": 9,
   "title": "The summary reduction on the GPU in CUDA",
-  "rev": "6b584fcc23b1934f8d9d9d63abb9464a6dd74fb9",
+  "rev": "3b86b317960a3f613767f5258374ce6825a7bbea",
   "date": "2026-11-22",
   "commits": [
     {
-      "sha": "6b584fc",
+      "sha": "3b86b31",
       "date": "2026-11-22",
       "subject": "Add a CUDA version of the summary reduction"
     }
@@ -77,7 +77,35 @@
       "status": "same"
     },
     {
+      "path": "problems/max-subarray/src/avx2.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/chains.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/kadane.rs",
+      "status": "same"
+    },
+    {
       "path": "problems/max-subarray/src/lib.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/read.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/summary.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/threads.rs",
       "status": "same"
     },
     {

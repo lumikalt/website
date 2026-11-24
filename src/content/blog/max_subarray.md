@@ -5,81 +5,88 @@ date: 2026-11-22
 project: max-subarray
 ---
 
-<!-- the repo has to be pushed before this is published, it is only local for now -->
+This is the first post of a series about systematically improving algorithm performance.
+Each takes a small problem, writes the naïve solution, then improves it in steps while running benchmarks.
+As per the scientific method, while some steps will work, some won't, but both represent an important journey.
 
-this is the first post of a series about making algorithm challenges fast.
-each one takes a small problem, writes the obvious solution and then improves it in steps that are measured.
-some steps work and some do not, and both kinds go in.
+## The Problem
 
-## the problem
+[Leetcode 53](https://leetcode.com/problems/maximum-subarray/) asks for the largest sum of a non-empty run of neighbouring values in an integer array.
+For `[-2, 1, -3, 4, -1, 2, 1, -5, 4]` the answer is `6`, from the subset `[4, -1, 2, 1]`.
 
-[leetcode 53](https://leetcode.com/problems/maximum-subarray/) gives an array of integers and asks for the largest sum of a non-empty run of neighbouring values.
-for `[-2, 1, -3, 4, -1, 2, 1, -5, 4]` the answer is `6`, from `[4, -1, 2, 1]`.
+Note that, on leetcode, inputs have, at most, $10^5$ values, each between $-10^4$ and $10^4$.
+This is way too small for benchmarking and attempting to optimize it, so we'll scale this up to $2^{26}$ values, i.e., 256 MiB.
+Since the naïve solution is the obvious one, it also serves as the oracle for algorithm correctness.
 
-on leetcode the array has at most 10^5 values, each between -10^4 and 10^4.
-that is far too small to measure anything, so here the input is scaled up to 2^26 values, which is 256 MiB.
-every variant is tested against the obvious solution before it is measured.
+## How to Read This
 
-## how to read this
+The bar at the bottom marks a tagged commit of the code.
+Each step shows the code that changed and the numbers it produced.
+There's also a file explorer with the whole project as it was at that commit.
 
-the bar at the bottom has one stop per step, each one a tagged commit of the project.
-a step shows the code that changed and the numbers it produced.
-under every step there is a file explorer with the whole project as it was at that commit, and the files that changed are marked.
+## The Machine
 
-## the machine
+Every CPU workload ran on a laptop with an i7-1255U.
+This CPU has 2 fast cores with 2 harts each and 8 slower efficiency cores.
+It supports AVX2 but does not have AVX-512.
+The code is built for `x86-64-v3`, which is AVX2, BMI2 and FMA, with rust 1.100.
 
-everything ran on a laptop with an i7-1255U.
-that chip has 2 fast cores with 2 threads each and 8 slower efficiency cores, supports AVX2 and does not have AVX-512.
-the code is built for `x86-64-v3`, which is AVX2, BMI2 and FMA, with rust 1.100.
+Single-thread numbers are pinned to one fast core and are medians from criterion, with an interval around each median of about 2 percent or less.
+The cycle and instruction counts come from `perf stat` on the same core.
+The unit is GiB/s of input read, bigger is better, and the values can be compared with memory speed.
 
-single-thread numbers are pinned to one fast core and are medians from criterion, with an interval around each median of about 2 percent or less.
-the cycle and instruction counts come from `perf stat` on the same core.
-the unit is GiB/s of input read, so bigger is better and the values can be compared with memory speed.
+The kernel raises and lowers the clock frequency according to the workload by default, which can make some benchmarks useless.
+Thus, for the final runs, the fast cores were held at their top clock of 4.7 GHz.
 
-the laptop raises and lowers its clock by itself, and it did so in the middle of my first measurements, which made some of them useless.
-for the final runs the fast cores were held at their top clock of 4.7 GHz, and the counters show about 4.6.
-
-the gpu steps ran on a rented gpu instead, which has its own description in the first of them.
+GPU workloads ran on a rented RTX 4090 VM.
 
 ::stage{id=00-naive}
 
-## try every run
+## Try Everything!
 
-the obvious solution tries every start and every end and keeps the best sum.
+The naïve solution tries every start and every end, keeping the best sum.
 
-```rust file=problems/max-subarray/src/lib.rs lines=14-31
+```rust file=problems/max-subarray/src/naive.rs lines=3-20
 ```
 
-it is obviously right, so it is the reference that all the other versions are checked against.
-it is also quadratic.
-1024 values take 0.23 ms and 16384 values take 58 ms, which is 16 times more values and 256 times more time.
-by extrapolation a million values would take about four minutes, so it is only benchmarked up to 2^14 values.
+Since it's obviously correct, it'll serve as the reference to check against.
+
+This solution is quadratic.
+For 1024 values, it takes 0.23 ms.
+For 16384 values, it takes 58 ms, which is 16$\times$ more values and 256$\times$ more time.
+Extrapolating, a million values would take about four minutes, so it's only worth it to benchmark up to 2^14 values.
 
 ::stage{id=01-kadane}
 
-## one pass
+## Hi, Kadane.
 
-kadane's algorithm keeps one number, the best sum of a run that ends at the current value.
-at each value the run either continues or starts over right there, whichever is larger.
-the best answer seen so far is the answer.
+Kadane's algorithm keeps the best sum of a run that ends at the current value.
+At each value, the run either continues or starts over there, whichever is larger.
+Thus, the best answer seen so far is the answer.
 
-```rust file=problems/max-subarray/src/lib.rs lines=33-47
+```rust file=problems/max-subarray/src/kadane.rs lines=3-17
 ```
 
-that makes 16384 values take about 7.4 µs instead of 58 ms, nearly 8000 times faster, and it stays linear.
-the speed hardly changes between 64 KiB and 256 MiB of input, from 8.2 down to 7.0 GiB/s, around 0.5 ns per value.
+Now, 16384 values take about 7.4 µs instead of 58 ms, which is nearly 8000 times faster.
+Plus, it's linear!
+The speed hardly changes between 64 KiB and 256 MiB of input, from 8.2 down to 7.0 GiB/s, around 0.5 ns per value.
 
-i expected branches to matter here, because a `max` can be a branch that the processor mispredicts.
-the compiler used both forms.
-in the loop that runs in the benchmark it is unrolled eight times and a value costs 7.5 instructions with the loop overhead, the running sum is a branch and the best sum so far is a conditional move.
+At this point, one could expect branching to be a bottleneck here, since a `max` can be a branch that the processor mispredicts.
+The compiler used both forms.
+In the loop that runs in the benchmark, it is unrolled eight times, so a value costs 7.5 instructions with the loop overhead.
+Meanwhile, the running sum is a branch and the best sum so far is a conditional move.
 
 ```asm
-movsxd rsi, dword ptr [rcx]   ; the next value
-add    r8, rsi                ; the run so far plus the value
+; next value
+movsxd rsi, dword ptr [rcx]
+; run so far + value
+add    r8, rsi
 cmp    rsi, r8
-jg     start_over             ; the value alone is larger, so the run starts here
+; if the value is larger, start a new run
+jg     start_over
 mov    rsi, r8
-cmp    rax, rsi               ; the best so far
+; best so far
+cmp    rax, rsi
 cmovle rax, rsi
 ```
 
@@ -118,13 +125,13 @@ the answer for a stretch is not enough to join two stretches, because the best r
 four numbers are enough to join them.
 the sum of the stretch, the best run that starts at its beginning, the best run that ends at its end and the best run inside it.
 
-```rust file=problems/max-subarray/src/lib.rs lines=49-89
+```rust file=problems/max-subarray/src/summary.rs lines=3-43
 ```
 
 this is what a monoid is, and joining summaries in order gives the summary of the whole.
 the loop below advances `N` stretches by one value per step.
 
-```rust file=problems/max-subarray/src/lib.rs lines=91-117
+```rust file=problems/max-subarray/src/chains.rs lines=6-32
 ```
 
 it was slower, and more chains made it worse.
@@ -166,7 +173,7 @@ the step after the next one goes after the right chain.
 the checks cost instructions, so the next version takes them out.
 the reads are unsafe now, and every index is below `N * len`, which is at most the length of the input.
 
-```rust file=problems/max-subarray/src/lib.rs lines=119-150
+```rust file=problems/max-subarray/src/chains.rs lines=34-65
 ```
 
 | chains | cycles per value | instructions per value | instructions per cycle |
@@ -202,7 +209,7 @@ the running sum stays one number, and the best sum gets two accumulators that ta
 at the end the two are compared.
 nothing needs to be joined, because the input is not cut into stretches, and the answer is the same.
 
-```rust file=problems/max-subarray/src/lib.rs lines=49-73
+```rust file=problems/max-subarray/src/kadane.rs lines=19-43
 ```
 
 each accumulator now gets a new value every second step, so its compare and conditional move have twice as long to finish.
@@ -234,7 +241,7 @@ leetcode limits the values to 10^4, so a stretch of 4096 values sums to at most 
 the input is cut into blocks of eight stretches of 4096 values, the lanes are widened to 64 bits at the end of each block and the summaries are joined as before.
 this version relies on the values staying within ±10^4, and the earlier ones work for any `i32`.
 
-```rust file=problems/max-subarray/src/lib.rs lines=261-279
+```rust file=problems/max-subarray/src/avx2.rs lines=48-67
 ```
 
 each step has to load one value from each of the eight stretches, which are far apart, so it uses a gather.
@@ -259,7 +266,7 @@ that is the same scalar summary loop as in the chains step.
 
 a good way to know how much is left is to measure doing nothing useful, only reading every value once.
 
-```rust file=problems/max-subarray/src/lib.rs lines=305-310
+```rust file=problems/max-subarray/src/read.rs lines=3-8
 ```
 
 this is not a solution, so it is not in the list of variants and only the benchmark uses it.
@@ -285,7 +292,7 @@ that is not in this post.
 the laptop has 12 threads, so the input can be cut in 12 equal parts that run in parallel.
 each part runs the simd version and the summaries are joined at the end.
 
-```rust file=problems/max-subarray/src/lib.rs lines=336-360
+```rust file=problems/max-subarray/src/threads.rs lines=24-48
 ```
 
 a part smaller than 65536 values is not worth a thread, and one part runs on the calling thread.
@@ -308,7 +315,7 @@ it is the same problem as cutting a mandelbrot image into equal parts, where som
 the fix is to cut the work into many small pieces and let every thread take the next one when it is free.
 a thread on a slow core takes fewer pieces and nobody waits for it at the end.
 
-```rust file=problems/max-subarray/src/lib.rs lines=365-401
+```rust file=problems/max-subarray/src/threads.rs lines=52-88
 ```
 
 on all 12 threads the queue takes 16.4 ms against 19.5 ms for the equal split, because the slow cores take fewer pieces.
@@ -428,20 +435,20 @@ several runs can have the best sum, so the answer needs a rule.
 here it is the run that ends first and, of those, the one that starts first.
 the reference for this is the quadratic version again, and the tests use values between -3 and 3 so that ties are common.
 
-```rust file=problems/max-subarray/src/lib.rs lines=78-84
+```rust file=problems/max-subarray/src/lib.rs lines=33-39
 ```
 
 kadane's algorithm only has to remember one more thing, where the run it is on began.
 when the run so far is below zero the next value starts a new one, and when the best sum is beaten the start and the end are stored with it.
 
-```rust file=problems/max-subarray/src/lib.rs lines=119-143
+```rust file=problems/max-subarray/src/kadane.rs lines=47-71
 ```
 
 the other way is to leave the fast version as it is.
 find the sum with `kadane_two_best` or `simd_gather`, then walk the input once more and stop at the first value where the run reaches that sum.
 that second pass keeps no best sum, only the start, and it stops early.
 
-```rust file=problems/max-subarray/src/lib.rs lines=208-237
+```rust file=problems/max-subarray/src/locate.rs lines=8-37
 ```
 
 these are cycles per value on the same core and the same data as the earlier steps.
@@ -483,7 +490,7 @@ the compiler turns a conditional into a branch when it looks like the better cho
 writing the restart with the same compare as kadane gets the branch back, and the code also marks it as rare.
 i changed both at once and did not test whether the mark matters.
 
-```rust file=problems/max-subarray/src/lib.rs lines=248-265
+```rust file=problems/max-subarray/src/kadane.rs lines=136-153
 ```
 
 the loop is now the compare for the restart and the compare for the best run, and both are branches that are almost never taken.

@@ -2,11 +2,11 @@
   "id": "00-naive",
   "index": 0,
   "title": "The obvious solution",
-  "rev": "88e3e3d031bca528fc1814dbbb285dced9e90b9d",
+  "rev": "81026d14f30c884336bcd67999969deb38811ee5",
   "date": "2026-11-22",
   "commits": [
     {
-      "sha": "88e3e3d",
+      "sha": "81026d1",
       "date": "2026-11-22",
       "subject": "Add max-subarray with the naive solution"
     }
@@ -66,6 +66,10 @@
     },
     {
       "path": "problems/max-subarray/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
       "status": "added"
     },
     {

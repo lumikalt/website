@@ -2,11 +2,11 @@
   "id": "05-simd-gather",
   "index": 5,
   "title": "AVX2 lanes that gather their values",
-  "rev": "4e4539045477eab408597b3b2684b2a076b2bb1d",
+  "rev": "83c14962b6a703cd51645e40b86771cd9d112836",
   "date": "2026-11-22",
   "commits": [
     {
-      "sha": "4e45390",
+      "sha": "83c1496",
       "date": "2026-11-22",
       "subject": "Add an AVX2 version with eight lanes"
     }
@@ -73,8 +73,28 @@
       "status": "same"
     },
     {
+      "path": "problems/max-subarray/src/avx2.rs",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/src/chains.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/kadane.rs",
+      "status": "same"
+    },
+    {
       "path": "problems/max-subarray/src/lib.rs",
       "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/summary.rs",
+      "status": "same"
     },
     {
       "path": "rustfmt.toml",

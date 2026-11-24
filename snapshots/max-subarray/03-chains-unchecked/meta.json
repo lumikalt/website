@@ -2,11 +2,11 @@
   "id": "03-chains-unchecked",
   "index": 3,
   "title": "The same chains without bounds checks",
-  "rev": "400ec9e4e619fee6c7d05997a1c84c12082f011d",
+  "rev": "6d9708717d10bf15cca0cf7eb94c5cfa75d616da",
   "date": "2026-11-22",
   "commits": [
     {
-      "sha": "400ec9e",
+      "sha": "6d97087",
       "date": "2026-11-22",
       "subject": "Read the chains without bounds checks"
     }
@@ -73,8 +73,24 @@
       "status": "added"
     },
     {
+      "path": "problems/max-subarray/src/chains.rs",
+      "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/kadane.rs",
+      "status": "same"
+    },
+    {
       "path": "problems/max-subarray/src/lib.rs",
       "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/summary.rs",
+      "status": "same"
     },
     {
       "path": "rustfmt.toml",

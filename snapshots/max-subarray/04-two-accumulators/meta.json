@@ -2,11 +2,11 @@
   "id": "04-two-accumulators",
   "index": 4,
   "title": "Two accumulators for the best sum",
-  "rev": "997d0abc39a0095fe2cbb3b8ef2f4d59a815b5a8",
+  "rev": "a0be72c56d9039d5eeb13aa6ef0fde1bcd33b0b4",
   "date": "2026-11-22",
   "commits": [
     {
-      "sha": "997d0ab",
+      "sha": "a0be72c",
       "date": "2026-11-22",
       "subject": "Split the best sum over two accumulators"
     }
@@ -73,8 +73,24 @@
       "status": "modified"
     },
     {
+      "path": "problems/max-subarray/src/chains.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/kadane.rs",
+      "status": "modified"
+    },
+    {
       "path": "problems/max-subarray/src/lib.rs",
       "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/summary.rs",
+      "status": "same"
     },
     {
       "path": "rustfmt.toml",

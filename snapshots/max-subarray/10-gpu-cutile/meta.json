@@ -2,11 +2,11 @@
   "id": "10-gpu-cutile",
   "index": 10,
   "title": "The summary reduction on the GPU in cuTile Rust",
-  "rev": "25afee0f3ace6c0f3f93ab9301bbdd312b4a875a",
+  "rev": "ca0ec51ba00afee0440986e42369ff135d7e0c55",
   "date": "2026-11-22",
   "commits": [
     {
-      "sha": "25afee0",
+      "sha": "ca0ec51",
       "date": "2026-11-22",
       "subject": "Add a cuTile Rust version of the summary reduction"
     }
@@ -89,7 +89,35 @@
       "status": "same"
     },
     {
+      "path": "problems/max-subarray/src/avx2.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/chains.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/kadane.rs",
+      "status": "same"
+    },
+    {
       "path": "problems/max-subarray/src/lib.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/read.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/summary.rs",
+      "status": "same"
+    },
+    {
+      "path": "problems/max-subarray/src/threads.rs",
       "status": "same"
     },
     {

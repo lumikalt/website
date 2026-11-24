@@ -2,11 +2,11 @@
   "id": "01-kadane",
   "index": 1,
   "title": "One pass with Kadane's algorithm",
-  "rev": "ed5c40413e7cfafaacea163b6ae20e87584e0f5d",
+  "rev": "fb530352f257656a10af49fa5d31e1ac9f86a007",
   "date": "2026-11-22",
   "commits": [
     {
-      "sha": "ed5c404",
+      "sha": "fb53035",
       "date": "2026-11-22",
       "subject": "Add Kadane's algorithm"
     }
@@ -65,8 +65,16 @@
       "status": "same"
     },
     {
+      "path": "problems/max-subarray/src/kadane.rs",
+      "status": "added"
+    },
+    {
       "path": "problems/max-subarray/src/lib.rs",
       "status": "modified"
+    },
+    {
+      "path": "problems/max-subarray/src/naive.rs",
+      "status": "same"
     },
     {
       "path": "rustfmt.toml",

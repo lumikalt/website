@@ -3,133 +3,21 @@
 //! The largest sum of a non-empty run of neighbouring values.
 //! Every step of the write-up adds one function and one entry in `VARIANTS`.
 
+mod chains;
+mod kadane;
+mod naive;
+mod summary;
+
+pub use chains::*;
+pub use kadane::*;
+pub use naive::*;
+
 /// One way of solving the problem.
 pub struct Variant {
     pub name: &'static str,
     pub run: fn(&[i32]) -> i64,
     /// The largest input this variant is benchmarked on, for the slow ones.
     pub max_n: usize,
-}
-
-/// Tries every start and every end and keeps the best sum.
-/// Quadratic, so it is only usable on small inputs, but it is obviously right.
-pub fn naive(input: &[i32]) -> i64 {
-    assert!(!input.is_empty(), "the subarray has to be non-empty");
-
-    let mut best = i64::MIN;
-
-    for start in 0..input.len() {
-        let mut sum = 0i64;
-
-        for &x in &input[start..] {
-            sum += x as i64;
-            best = best.max(sum);
-        }
-    }
-
-    best
-}
-
-/// One pass that remembers the best sum of a run ending at the current value.
-/// At each value the run either continues or starts over here, whichever is bigger.
-pub fn kadane(input: &[i32]) -> i64 {
-    assert!(!input.is_empty(), "the subarray has to be non-empty");
-
-    let mut best = input[0] as i64;
-    let mut ending_here = best;
-
-    for &x in &input[1..] {
-        ending_here = (x as i64).max(ending_here + x as i64);
-        best = best.max(ending_here);
-    }
-
-    best
-}
-
-/// What is known about a stretch of the input, enough to join it with its neighbours.
-#[derive(Clone, Copy)]
-struct Summary {
-    /// The sum of the whole stretch.
-    sum: i64,
-    /// The best sum of a run that starts at the beginning of the stretch.
-    prefix: i64,
-    /// The best sum of a run that ends at the end of the stretch.
-    suffix: i64,
-    /// The best sum of any run inside the stretch.
-    best: i64,
-}
-
-impl Summary {
-    fn of(x: i32) -> Self {
-        let x = x as i64;
-
-        Self { sum: x, prefix: x, suffix: x, best: x }
-    }
-
-    /// Takes in the next value, this is the Kadane step.
-    #[inline(always)]
-    fn push(&mut self, x: i32) {
-        let x = x as i64;
-
-        self.sum += x;
-        self.prefix = self.prefix.max(self.sum);
-        self.suffix = x.max(self.suffix + x);
-        self.best = self.best.max(self.suffix);
-    }
-
-    /// The summary of this stretch followed by `next`, a run can now cross the join.
-    fn then(self, next: Self) -> Self {
-        Self {
-            sum: self.sum + next.sum,
-            prefix: self.prefix.max(self.sum + next.prefix),
-            suffix: next.suffix.max(next.sum + self.suffix),
-            best: self.best.max(next.best).max(self.suffix + next.prefix),
-        }
-    }
-}
-
-/// Kadane's algorithm on `N` stretches at the same time.
-/// Each step of the loop advances every stretch by one value.
-/// The steps of one stretch depend on each other but the stretches do not, so the processor can overlap them.
-fn chains<const N: usize>(input: &[i32]) -> i64 {
-    assert!(!input.is_empty(), "the subarray has to be non-empty");
-
-    let len = input.len() / N;
-
-    if len == 0 {
-        return kadane(input);
-    }
-
-    let mut stretches: [Summary; N] = std::array::from_fn(|c| Summary::of(input[c * len]));
-
-    for i in 1..len {
-        for (c, stretch) in stretches.iter_mut().enumerate() {
-            stretch.push(input[c * len + i]);
-        }
-    }
-
-    // The values left over by the division belong to the last stretch.
-    for &x in &input[N * len..] {
-        stretches[N - 1].push(x);
-    }
-
-    stretches.into_iter().reduce(Summary::then).unwrap().best
-}
-
-pub fn chains2(input: &[i32]) -> i64 {
-    chains::<2>(input)
-}
-
-pub fn chains4(input: &[i32]) -> i64 {
-    chains::<4>(input)
-}
-
-pub fn chains8(input: &[i32]) -> i64 {
-    chains::<8>(input)
-}
-
-pub fn chains16(input: &[i32]) -> i64 {
-    chains::<16>(input)
 }
 
 pub const VARIANTS: &[Variant] = &[
@@ -145,13 +33,6 @@ pub const VARIANTS: &[Variant] = &[
 mod tests {
     use super::*;
     use harness::data::random_i32s;
-
-    #[test]
-    fn leetcode_examples() {
-        assert_eq!(naive(&[-2, 1, -3, 4, -1, 2, 1, -5, 4]), 6);
-        assert_eq!(naive(&[1]), 1);
-        assert_eq!(naive(&[5, 4, -1, 7, 8]), 23);
-    }
 
     #[test]
     fn variants_agree_on_edge_cases() {
