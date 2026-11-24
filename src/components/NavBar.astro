@@ -5,6 +5,8 @@ import { getPageLinks } from "../lib/pages";
 const previewData = await getPageLinks();
 ---
 
+<button class="graph-toggle" type="button" transition:persist="graph-toggle">hide graph</button>
+
 <aside class="nav-bar" transition:persist="nav">
   <Graph />
   <script type="application/json" id="preview-data" set:html={JSON.stringify(previewData)} />
@@ -13,4 +15,5 @@ const previewData = await getPageLinks();
 <script>
   import "../scripts/preview";
   import "../scripts/stages";
+  import "../scripts/sidebar";
 </script>

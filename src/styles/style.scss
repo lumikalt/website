@@ -575,7 +575,7 @@ html[data-astro-transition-fallback="new"] body {
 .stage-bar {
   position: fixed;
   left: 0;
-  right: 360px;
+  right: var(--graph-width, 360px);
   bottom: 0;
   z-index: 5;
   padding: 36px 70px 56px 32px;
@@ -609,7 +609,7 @@ html[data-astro-transition-fallback="new"] body {
     content: "";
     position: fixed;
     left: 0;
-    right: 360px;
+    right: var(--graph-width, 360px);
     bottom: 0;
     z-index: -1;
     height: 167px;
@@ -899,5 +899,35 @@ html[data-astro-transition-fallback="new"] body {
       border-right: 0;
       border-bottom: $border;
     }
+  }
+}
+
+/* hiding the site graph (scripts/sidebar.ts) */
+
+.graph-toggle {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 90;
+  padding: 2px 8px;
+  border: 1px solid #444;
+  background: $bgitem;
+  color: $dim;
+  font: inherit;
+  font-family: "CozetteVector", monospace;
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover {
+    color: $fg;
+    border-color: $accent1;
+  }
+}
+
+html.graph-hidden {
+  --graph-width: 0px;
+
+  .nav-bar {
+    display: none;
   }
 }
