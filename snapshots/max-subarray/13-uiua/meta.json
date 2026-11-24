@@ -2,11 +2,11 @@
   "id": "13-uiua",
   "index": 13,
   "title": "The same problem in Uiua on the GPU",
-  "rev": "e6c479f5192a40edf531867069742bc2729b87c4",
+  "rev": "f3a5468703372bd5a678ae082b0334ea9e72bb0b",
   "date": "2026-11-23",
   "commits": [
     {
-      "sha": "e6c479f",
+      "sha": "f3a5468",
       "date": "2026-11-23",
       "subject": "Add a Uiua version compiled to the GPU with gpuiua"
     }
@@ -137,7 +137,35 @@
       "status": "added"
     },
     {
-      "path": "problems/max-subarray/uiua/max_subarray.wgsl",
+      "path": "problems/max-subarray/uiua/shaders/stage_0.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/uiua/shaders/stage_1.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/uiua/shaders/stage_2.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/uiua/shaders/stage_3.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/uiua/shaders/stage_4.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/uiua/shaders/stage_5.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/uiua/shaders/stage_6.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "problems/max-subarray/uiua/shaders/stage_7.wgsl",
       "status": "added"
     },
     {

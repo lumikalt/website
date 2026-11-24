@@ -581,10 +581,10 @@ each of the two scans has a stage over the whole array that takes 0.32 and 0.36 
 the scans write their results to memory and the next stage reads them back, where the cuda version keeps everything in registers and reads the input once.
 i did not try to fuse them.
 
-the shaders are kept in the project too, `max_subarray.wgsl` in the file explorer below, one per stage, as `gpuiua` writes them for 2^24 values.
+the shaders are kept in the project too, the `shaders` directory in the file explorer below, one file per stage, as `gpuiua` wrote them for 2^24 values.
 this is the second stage, the scan of the whole array.
 
-```wgsl file=problems/max-subarray/uiua/max_subarray.wgsl lines=188-258
+```wgsl file=problems/max-subarray/uiua/shaders/stage_2.wgsl lines=31-100
 ```
 
 a workgroup of 64 threads takes a block of 16384 values and walks through it in tiles of 2048.

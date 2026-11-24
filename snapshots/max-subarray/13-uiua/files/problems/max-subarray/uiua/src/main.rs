@@ -85,16 +85,29 @@ fn main() -> Result<(), gpuiua::Error> {
         }
     }
 
-    // The shaders for one size, as they are written to `max_subarray.wgsl`.
+    // The shaders for one size, one file per stage in `shaders/`.
     if let Some(exponent) = wgsl {
         let precision = if use_f64 { Precision::F64 } else { Precision::F32 };
         let shaders = compile(SOURCE, "MaxSub")?.wgsl_for(precision, &[ArgSpec::shape(&[1usize << exponent])])?;
+        let command = format!("cargo run --release -- --wgsl {exponent}{}", if use_f64 { " --f64" } else { "" });
 
-        println!(
-            "// The shaders gpuiua makes from max_subarray.ua for 2^{exponent} values in {precision:?}, one per stage."
-        );
-        println!("// cargo run --release -- --wgsl {exponent}{}", if use_f64 { " --f64" } else { "" });
-        println!("\n{shaders}");
+        std::fs::create_dir_all("shaders").expect("the shaders directory");
+
+        // gpuiua separates the stages with a `// stage N` line.
+        for stage in shaders.to_string().split("// stage ").skip(1) {
+            let (number, code) = stage.split_once('\n').unwrap();
+            let path = format!("shaders/stage_{}.wgsl", number.trim());
+
+            std::fs::write(
+                &path,
+                format!(
+                    "// Stage {} of the shaders gpuiua makes from max_subarray.ua for 2^{exponent} values in {precision:?}.\n// {command}\n\n{}\n",
+                    number.trim(),
+                    code.trim()
+                ),
+            ).expect("a shader file");
+            println!("wrote {path}");
+        }
 
         return Ok(());
     }
