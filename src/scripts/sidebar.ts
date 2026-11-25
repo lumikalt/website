@@ -3,12 +3,17 @@
 
 const KEY = "graph-hidden";
 
+// on a phone the graph takes a third of the screen, so it starts hidden until the reader chooses
 function stored() {
   try {
-    return localStorage.getItem(KEY) === "1";
+    const value = localStorage.getItem(KEY);
+
+    if (value !== null) return value === "1";
   } catch {
-    return false;
+    // no stored choice
   }
+
+  return matchMedia("(max-width: 700px)").matches;
 }
 
 let hidden = stored();

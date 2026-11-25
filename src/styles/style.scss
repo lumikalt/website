@@ -258,6 +258,10 @@ hr {
 }
 
 @media (max-width: 700px) {
+  :root {
+    --graph-height: min(300px, 40dvh);
+  }
+
   body {
     flex-direction: column-reverse;
   }
@@ -266,7 +270,8 @@ hr {
     order: 0;
     min-width: unset;
     width: 100%;
-    height: 300px;
+    height: var(--graph-height);
+    flex: none;
   }
 }
 
@@ -751,12 +756,12 @@ html[data-astro-transition-fallback="new"] body {
 @media (max-width: 700px) {
   .stage-bar {
     right: 0;
-    bottom: 300px;
+    bottom: var(--graph-height, 0px);
     padding-inline: 16px 70px;
 
     &::after {
       right: 0;
-      bottom: 300px;
+      bottom: var(--graph-height, 0px);
     }
   }
 }
@@ -840,7 +845,17 @@ html[data-astro-transition-fallback="new"] body {
     border-bottom: $border;
   }
 
+  .explorer-view {
+    min-width: 0;
+  }
+
+  .explorer-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   .explorer-toggle {
+    flex: none;
     border: 0;
     background: none;
     color: $accent1;
@@ -891,9 +906,9 @@ html[data-astro-transition-fallback="new"] body {
   font-size: 0.8em;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 800px) {
   .project-stage .explorer {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
 
     .explorer-tree {
       border-right: 0;
@@ -926,6 +941,7 @@ html[data-astro-transition-fallback="new"] body {
 
 html.graph-hidden {
   --graph-width: 0px;
+  --graph-height: 0px;
 
   .nav-bar {
     display: none;
