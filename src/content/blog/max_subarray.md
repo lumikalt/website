@@ -1,6 +1,6 @@
 ---
 title: maximum subarray
-description: making leetcode 53 fast on a laptop and a gpu, one measured step at a time
+description: Optimizing leetcode 53.
 date: 2026-11-22
 project: max-subarray
 ---
@@ -47,6 +47,7 @@ GPU workloads ran on a rented RTX 4090 VM.
 The naïve solution tries every start and every end, keeping the best sum.
 
 ```rust file=problems/max-subarray/src/naive.rs lines=3-20
+
 ```
 
 Since it's obviously correct, it'll serve as the reference to check against.
@@ -58,13 +59,14 @@ Extrapolating, a million values would take about four minutes, so it's only wort
 
 ::stage{id=01-kadane}
 
-## Hi, Kadane.
+## Hi, Kadane
 
 Kadane's algorithm keeps the best sum of a run that ends at the current value.
 At each value, the run either continues or starts over there, whichever is larger.
 Thus, the best answer seen so far is the answer.
 
 ```rust file=problems/max-subarray/src/kadane.rs lines=3-17
+
 ```
 
 Now, 16384 values take about 7.4 µs instead of 58 ms, which is nearly 8000 times faster.
@@ -90,167 +92,186 @@ cmp    rax, rsi
 cmovle rax, rsi
 ```
 
-a branch costs nothing when the processor guesses it right and a lot when it does not.
-on the benchmark data, random values between -1000 and 1000, the running sum soon wanders far above zero and starting over almost never happens, so the guess is right every time.
-on data that mostly drifts down, values between -3000 and 1000, the same loop needs 9.4 cycles per value instead of 2.0, and about one value in three causes a mispredicted branch.
-every number in this post is for the friendly data.
+Due to branch prediction, when the predictor guesses the conditional for a jump correctly right, it costs nothing.
+However, due to modern architectures being so superscalar and Out of Order, a bad prediction has a gigantic cost.
 
-the other half of the loop is the best sum.
-every value is compared with it and then a conditional move writes it, always the same register, so each value has to wait for the one before it.
+On the benchmark data, with random values between -1000 and 1000, the running sum soon wanders far above zero such that starting over almost never happens, so the guess is right every time.
+On data that mostly drifts down, however, like with values between -3000 and 1000, the same loop needs 9.4 cycles per value instead of 2.0,and about one value in three causes a mispredicted branch.
+
+Thus, beware that every number in this post is for the friendly data. A grain of salt is always necessary.
+
+Then, the other half of the loop is the best sum.
+Every value is compared to it and then a conditional move writes it, always with the same register, so each value has to wait for the one before it.
 
 ::stage{id=02-chains}
 
-## independent chains
+## Removing Inter-Dependencies
 
-a long chain of dependent steps can be broken up by cutting the input into stretches and running one chain per stretch.
-the processor can overlap independent chains, so more chains should be faster.
+A long chain of dependent steps can be broken up by cutting the input into stretches and running one chain per stretch.
+Since the processor can overlap independent chains, more chains should mean more performance.
 
-the first question is whether the plain loop is waiting for a chain at all.
-`perf stat` counts what the fast core does, and the loop ran like this on 1M values.
+First, one must check whether the plain loop is actually waiting for a chain at all.
+`perf stat` counts what the fast core does, so let's run the loop with it on 1M values.
 
-| | cycles per value | instructions per value | instructions per cycle |
-| --- | --- | --- | --- |
-| kadane | 2.02 | 7.5 | 3.7 |
+|        | cycle/val | inst/val | inst/cycle |
+| ------ | --------- | -------- | ---------- |
+| kadane | 2.02      | 7.5      | 3.7        |
 
-the core can run about 6 instructions per cycle, the most i saw was 6.2, so at 3.7 it has room to spare.
-it is waiting for something, and the best sum is the candidate.
-a loop of nothing but the compare and the conditional move on one register, written in assembly, takes 2.005 cycles per iteration on this core.
-kadane takes 2.02 per value, so that chain accounts for all of it.
+This core can run about 6 instructions per cycle (a max around 6.2), so at 3.7 it has room to spare.
+This means that it is waiting for something… let's consider the best sum as the candidate.
 
-the running sum would be a chain too if it were a conditional move.
-add, compare and conditional move in a row measure exactly 3.00 cycles, but the compiled loop uses a branch for it and the branch is predicted right, so it is not on the path.
+A loop of nothing but a comparison plus a conditional move on one register, written in assembly, takes 2.005 cycles per iteration, on this core.
+Since Kadane takes 2.02 per value, that chain accounts for all of it.
 
-there is a catch in cutting the input.
-the answer for a stretch is not enough to join two stretches, because the best run can cross the join.
-four numbers are enough to join them.
-the sum of the stretch, the best run that starts at its beginning, the best run that ends at its end and the best run inside it.
+The running sum would be a chain too, if it were a conditional move.
+The add, compare and conditional move in a row measure exactly 3.00 cycles.
+However, since the compiled loop uses a branch for it and the branch is predicted correctly, it is not on the path.
+
+There is a catch in cutting the input, as the answer for a stretch is not enough to join two stretches, since the best run can cross the join.
+Four numbers are enough to join them: the sum of the stretch, the best run that starts at its beginning, the best run that ends at its end and the best run inside it.
 
 ```rust file=problems/max-subarray/src/summary.rs lines=3-43
+
 ```
 
-this is what a monoid is, and joining summaries in order gives the summary of the whole.
-the loop below advances `N` stretches by one value per step.
+This is a monoid!
+
+Joining summaries in order gives the summary of the whole.
+The loop below advances `N` stretches by one value per step.
 
 ```rust file=problems/max-subarray/src/chains.rs lines=6-32
+
 ```
 
-it was slower, and more chains made it worse.
+And this was slower.
+Not only that, adding more chains made it even worse.
 
-| chains | 1 (kadane) | 2 | 4 | 8 | 16 |
-| --- | --- | --- | --- | --- | --- |
-| GiB/s on 64M values | 7.0 | 7.5 | 6.2 | 4.5 | 3.4 |
+| chains              | 1 (kadane) | 2   | 4   | 8   | 16  |
+| ------------------- | ---------- | --- | --- | --- | --- |
+| GiB/s on 64M values | 7.0        | 7.5 | 6.2 | 4.5 | 3.4 |
 
-the counters say why.
+The counters can explain it.
 
-| chains | cycles per value | instructions per value | instructions per cycle |
-| --- | --- | --- | --- |
-| 1 (kadane) | 2.02 | 7.5 | 3.7 |
-| 2 | 2.03 | 12.0 | 5.9 |
-| 4 | 2.41 | 15.0 | 6.2 |
-| 8 | 3.09 | 19.0 | 6.1 |
-| 16 | 4.25 | 21.9 | 5.1 |
+| chains | cycle/val | inst/val | inst/cycle |
+| ------ | --------- | -------- | ---------- |
+| 1      | 2.02      | 7.5      | 3.7        |
+| 2      | 2.03      | 12.0     | 5.9        |
+| 4      | 2.41      | 15.0     | 6.2        |
+| 8      | 3.09      | 19.0     | 6.1        |
+| 16     | 4.25      | 21.9     | 5.1        |
 
-the chain was the limit and with two chains it is gone, but the work grew.
-every stretch keeps four numbers instead of two, so a value costs 12 instructions instead of 7.5.
-at 5.9 instructions per cycle that is 2.03 cycles per value, which is what the plain loop needed, so the two limits happen to give the same time.
+Kadane is equivalent to the 1-chain.
 
-with more chains the instruction count keeps growing, 15 then 19 then 22 per value, when the work per value should not change.
-the assembly of the four chain version shows where it goes.
-the loop body is 60 instructions per step, 15 per value as the counter says, and 14 of them touch the stack.
-four chains have 16 running values and the processor has fewer registers than that, so some of them live in memory.
-every read of the input also has a bounds check, because the compiler cannot prove that `c * len + i` stays inside it.
-counting the accesses to the stack in the compiled code, the two chain version has none, four chains have 39 and eight chains have 173.
-the 16 chain version has 103 and the compiler also vectorized parts of it.
+The chain was the limit.
+While, with two chains, the limit is gone, the work grew too much as a consequence.
 
-so the guess was half right.
-the plain loop did wait for a chain, but cutting the input in stretches treats the whole loop, and every stretch needs four numbers where the chain only needs one.
-the step after the next one goes after the right chain.
+Because every stretch now tracks four numbers instead of two, each value costs 12 instructions instead of 7.5.
+At 5.9 instructions per cycle, that means 2.03 cycles per value, which is what the plain loop needed, so the two limits happen to give the same time.
+
+The more chains added, the more the instruction count keeps growing, at 15, then 19, then 22 per value, when the work per value should not change.
+Naturally, the assembly of the four-chain version explains it.
+
+The loop body is 60 instructions per step, 15 per value as the counter says, with 14 that touch the stack.
+Four chains have 16 running values.
+Since the processor has fewer registers than that, some of them must live in memory.
+Every read of the input also requires a bounds check since the compiler cannot prove that `c * len + i` stays bounded.
+Thus, counting stack accesses in the compiled code, the two-chain version has none, four-chain has 39 and eight-chain has 173.
+
+A fun side-note is that the 16 chain version has 103 and the compiler also vectorized parts of it.
+
+Thus, the guess was half right.
+While the plain loop did wait for a chain, every stretch needs four numbers where the chain only needs one.
 
 ::stage{id=03-chains-unchecked}
 
-## without bounds checks
+## Removing Bounds Checks
 
-the checks cost instructions, so the next version takes them out.
-the reads are unsafe now, and every index is below `N * len`, which is at most the length of the input.
+If we assume perfect inputs, let's remove bounds checks, as otherwise they cost instructions.
+Obviously, the reads are now unsafe.
+Every index is below `N * len`, which is at most the length of the input.
 
 ```rust file=problems/max-subarray/src/chains.rs lines=34-65
+
 ```
 
-| chains | cycles per value | instructions per value | instructions per cycle |
-| --- | --- | --- | --- |
-| 2 | 1.70 | 10.0 | 5.9 |
-| 4 | 2.46 | 14.5 | 5.9 |
-| 8 | 2.27 | 12.6 | 5.6 |
-| 16 | 2.74 | 5.3 | 1.9 |
+| chains | cycle/val | inst/val | inst/cycle |
+| ------ | --------- | -------- | ---------- |
+| 2      | 1.70      | 10.0     | 5.9        |
+| 4      | 2.46      | 14.5     | 5.9        |
+| 8      | 2.27      | 12.6     | 5.6        |
+| 16     | 2.74      | 5.3      | 1.9        |
 
-| chains | 2 | 4 | 8 | 16 |
-| --- | --- | --- | --- | --- |
-| GiB/s on 1M values | 9.2 | 6.5 | 6.6 | 5.6 |
-| GiB/s on 64M values | 8.7 | 6.3 | 6.3 | 5.4 |
+| chains            | 2   | 4   | 8   | 16  |
+| ----------------- | --- | --- | --- | --- |
+| GiB/s, 1M values  | 9.2 | 6.5 | 6.6 | 5.6 |
+| GiB/s, 64M values | 8.7 | 6.3 | 6.3 | 5.4 |
 
-two chains without checks are the first version that beats kadane, 1.70 cycles per value against 2.02, which is 1.2 times faster in the cache and 1.24 times faster on 64M values.
-10 instructions per value at 6 per cycle is about 1.7 cycles, so that is close to the most this approach can give.
-cutting the whole loop in stretches can win about 20 percent here and no more, because the work per value cannot go below about 10 instructions.
+Now, the two-chain version without checks beats kadane, at 1.70 cycles per value against 2.02, which is 1.2 times faster in the cache and 1.24 times faster on 64M values.
+As 10 instructions per value at 6 per cycle is about 1.7 cycles, this is close to the most this approach can give.
+Cutting the whole loop in stretches can win about 20 percent here and no more, because the work per value cannot go below about 10 instructions.
 
-four chains still spill, with 41 accesses to the stack in the function, and their 14.5 instructions per value show it.
-with eight chains the compiler vectorizes four of them, with 64-bit vector compares and blends, and keeps the other four as scalars with their stream pointers on the stack.
-that is why it needs 12.6 instructions per value and not 14.5.
-with 16 chains it vectorizes most of the loop, 177 vector instructions in the function, and gets 5.3 instructions per value at an IPC of 1.9 and 2.74 cycles per value, which is slower than two chains.
-the next step only touches the chain that matters, and the vectorizing on purpose comes after it.
-
-the counters can be reproduced with `problems/max-subarray/perf.sh`, for example `perf.sh 1048576 300 kadane chains2 chains2_unchecked`.
+The four-chain version still spills, with 41 accesses to the stack, as shown by its 14.5 instructions per value.
+At eight chains, the compiler vectorizes four of them with 64-bit vector compares and blends while keeping the other four as scalars with stream pointers on the stack.
+Thus, it uses 12.6 instructions per value and not 14.5.
+Then, at 16, most of the loop is vectorized, with 177 vector instructions in the function, resulting in 5.3 instructions per value at an IPC of 1.9 and 2.74 cycles per value, sadly still slower than two-chain.
 
 ::stage{id=04-two-accumulators}
 
-## two accumulators
+## Two Accumulators
 
-the chain that limits kadane is the best sum, so the fix is to cut that chain and leave the rest alone.
-the running sum stays one number, and the best sum gets two accumulators that take turns, one for every other value.
-at the end the two are compared.
-nothing needs to be joined, because the input is not cut into stretches, and the answer is the same.
+The chain that limits kadane is the best sum.
+As such, the fix is to cut that chain without changing anything else.
+
+Thus, the running sum stays one number and the best sum gets two accumulators that take turns, one for every other value.
+At the end, the two are compared.
+With that, nothing needs to be joined since the input is not cut into stretches.
 
 ```rust file=problems/max-subarray/src/kadane.rs lines=19-43
+
 ```
 
-each accumulator now gets a new value every second step, so its compare and conditional move have twice as long to finish.
+Each accumulator gets a new value every second step, so its compare and conditional move have twice as long to finish.
 
-| values | kadane | kadane_two_best |
-| --- | --- | --- |
-| 16K | 8.0 GiB/s | 12.8 GiB/s |
-| 1M | 8.2 GiB/s | 12.7 GiB/s |
-| 64M | 7.0 GiB/s | 9.1 GiB/s |
+| values | kadane    | kadane_two_best |
+| ------ | --------- | --------------- |
+| 16K    | 8.0 GiB/s | 12.8 GiB/s      |
+| 1M     | 8.2 GiB/s | 12.7 GiB/s      |
+| 64M    | 7.0 GiB/s | 9.1 GiB/s       |
 
-that is 1.6 times faster in the cache and 1.3 times on 64M values, where the memory starts to limit.
-the counters show what happened, 1.30 cycles per value instead of 2.05, and 8.1 instructions instead of 7.6 at an instructions per cycle of 6.2, so the core is now close to the most it can do.
-it is the same idea as the chains, breaking a dependency, with a fraction of the extra work.
-the chains cut the whole loop in pieces, and only one of its chains was the problem.
+That is 1.6 times faster in the cache and 1.3 times on 64M values, where the problem starts becoming memory-bound.
 
-the branch in the running sum is still there.
-on the data that drifts down, `RANGE="-3000 1000" perf.sh 1048576 100 kadane kadane_two_best`, both versions need about 9.6 and 9.9 cycles per value, because the mispredicted branches dominate and a shorter chain does not help.
+Now, we get 1.30 cycles per value instead of 2.05 and 8.1 instructions instead of 7.6 at an instructions per cycle of 6.2, so the core is close to the most it can do.
+This is the same idea as the chains of breaking a dependency, but with a fraction of the extra work.
+The chains cut the whole loop in pieces while and only one of its chains was the problem.
+
+The branch in the running sum is still there.
+With the data that drifts down, `RANGE="-3000 1000" perf.sh 1048576 100 kadane kadane_two_best`, both versions need about 9.6 and 9.9 cycles per value since the mispredicted branches dominate.
+A shorter chain does not help there.
 
 ::stage{id=05-simd-gather}
 
-## simd lanes
+## SIMD
 
-an AVX2 register holds eight 32-bit integers, so the summaries of eight stretches can live in one vector each.
+An AVX2 register holds eight 32-bit integers, so the summaries of eight stretches can live in one vector each.
 one instruction then advances all eight stretches.
 
-there is a catch with the numbers.
-the lanes are 32 bits wide, and a sum over 2^26 values would not fit.
-leetcode limits the values to 10^4, so a stretch of 4096 values sums to at most 4·10^7, which fits with room to spare.
+Do note a catch with these numbers.
+The SIMD lanes are 32 bits wide, so a sum over 2^26 values might not fit.
+Leetcode does limit the values to 10^4, so a stretch of 4096 values sums to at most 4·10^7, which does fit with room to spare.
 the input is cut into blocks of eight stretches of 4096 values, the lanes are widened to 64 bits at the end of each block and the summaries are joined as before.
 this version relies on the values staying within ±10^4, and the earlier ones work for any `i32`.
 
 ```rust file=problems/max-subarray/src/avx2.rs lines=48-67
+
 ```
 
 each step has to load one value from each of the eight stretches, which are far apart, so it uses a gather.
 the four vector operations after it replace the work of eight scalar chains.
 
-| values | kadane | simd_gather |
-| --- | --- | --- |
-| 1M (4 MiB) | 8.1 GiB/s | 22.9 GiB/s |
-| 64M (256 MiB) | 7.0 GiB/s | 17.9 GiB/s |
+| values        | kadane    | simd_gather |
+| ------------- | --------- | ----------- |
+| 1M (4 MiB)    | 8.1 GiB/s | 22.9 GiB/s  |
+| 64M (256 MiB) | 7.0 GiB/s | 17.9 GiB/s  |
 
 that is 2.8 times and 2.6 times faster than kadane, and 1.8 times and 2.0 times faster than the two accumulator version.
 the counters at 1M values agree, 0.64 cycles and 1.11 instructions per value against 2.02 cycles and 7.5 instructions for kadane.
@@ -267,15 +288,16 @@ that is the same scalar summary loop as in the chains step.
 a good way to know how much is left is to measure doing nothing useful, only reading every value once.
 
 ```rust file=problems/max-subarray/src/read.rs lines=3-8
+
 ```
 
 this is not a solution, so it is not in the list of variants and only the benchmark uses it.
 
-| values | read_sum | simd_gather |
-| --- | --- | --- |
-| 16K | 59.0 GiB/s | 5.2 GiB/s |
-| 1M | 36.1 GiB/s | 22.9 GiB/s |
-| 64M | 16.6 GiB/s | 17.9 GiB/s |
+| values | read_sum   | simd_gather |
+| ------ | ---------- | ----------- |
+| 16K    | 59.0 GiB/s | 5.2 GiB/s   |
+| 1M     | 36.1 GiB/s | 22.9 GiB/s  |
+| 64M    | 16.6 GiB/s | 17.9 GiB/s  |
 
 on 64M values the solution reads about as fast as the plain loop, so one core is at the speed that memory gives it and nothing much is left to gain there.
 it is even slightly ahead, so the plain read is not a hard limit.
@@ -293,6 +315,7 @@ the laptop has 12 threads, so the input can be cut in 12 equal parts that run in
 each part runs the simd version and the summaries are joined at the end.
 
 ```rust file=problems/max-subarray/src/threads.rs lines=24-48
+
 ```
 
 a part smaller than 65536 values is not worth a thread, and one part runs on the calling thread.
@@ -316,17 +339,18 @@ the fix is to cut the work into many small pieces and let every thread take the 
 a thread on a slow core takes fewer pieces and nobody waits for it at the end.
 
 ```rust file=problems/max-subarray/src/threads.rs lines=52-88
+
 ```
 
 on all 12 threads the queue takes 16.4 ms against 19.5 ms for the equal split, because the slow cores take fewer pieces.
 that is still slower than one thread.
 on the fast cores it makes no difference, because the cores are alike and equal parts are already balanced.
 
-| 64M values | simd_gather | threads_equal | threads_queue |
-| --- | --- | --- | --- |
-| all 12 threads | 14.0 ms | 19.5 ms | 16.4 ms |
-| the 2 fast cores | 13.1 ms | 11.8 ms | 11.5 ms |
-| the 4 fast hardware threads | 14.0 ms | 11.4 ms | 11.7 ms |
+| 64M values                  | simd_gather | threads_equal | threads_queue |
+| --------------------------- | ----------- | ------------- | ------------- |
+| all 12 threads              | 14.0 ms     | 19.5 ms       | 16.4 ms       |
+| the 2 fast cores            | 13.1 ms     | 11.8 ms       | 11.5 ms       |
+| the 4 fast hardware threads | 14.0 ms     | 11.4 ms       | 11.7 ms       |
 
 simd_gather is one thread in every row, and it runs on the same cores as the rest of its row.
 at 11.5 ms the two fast cores read 256 MiB at about 21 GiB/s, which is the most this laptop gave.
@@ -348,11 +372,13 @@ the join is not commutative, so a reduction that adds partial results in any ord
 a warp can do it with shuffles if lane i always joins with lane i plus an offset that starts at 1 and doubles, because every join is then between two neighbouring stretches.
 
 ```cpp file=problems/max-subarray/cuda/max_subarray.cu lines=82-87
+
 ```
 
 the kernel below uses it twice, first inside each warp and then over the warps of the block.
 
 ```cpp file=problems/max-subarray/cuda/max_subarray.cu lines=89-140
+
 ```
 
 every block writes one summary, and a second kernel with one block joins them in order.
@@ -362,10 +388,10 @@ the kernels are timed with cuda events, with the input already on the gpu and th
 each number is a median of 50 timings, from two separate runs.
 the plain read adds up all the values, and the copy is a device to device copy that counts the bytes in both directions.
 
-| values | max_subarray | plain read | copy |
-| --- | --- | --- | --- |
-| 2^26 (256 MiB) | 777 to 785 GiB/s | 900 GiB/s | 858 to 863 GiB/s |
-| 2^28 (1 GiB) | 793 GiB/s | 911 GiB/s | 865 GiB/s |
+| values         | max_subarray     | plain read | copy             |
+| -------------- | ---------------- | ---------- | ---------------- |
+| 2^26 (256 MiB) | 777 to 785 GiB/s | 900 GiB/s  | 858 to 863 GiB/s |
+| 2^28 (1 GiB)   | 793 GiB/s        | 911 GiB/s  | 865 GiB/s        |
 
 at 1 GiB the kernels reach 87 percent of the plain read, so memory is the limit again, and this time it is a much faster memory.
 on 256 MiB that is 44 times the single thread simd version and 36 times the two fast cores of the laptop.
@@ -384,6 +410,7 @@ its rust version, cutile-rs, is described by nvidia as experimental, and this is
 the kernel language reduces and scans over single numbers, and not over structs, so the four number summary cannot be a custom reduction.
 the summary of a tile can be made from prefix sums instead.
 with P the running sum of the tile and E the running sum before each value, which is P minus the value
+
 - the sum of the tile is the last P
 - the best run that starts at its beginning is the largest P
 - the best run that ends at its end is the sum minus the smallest E
@@ -393,6 +420,7 @@ a block walks over its tiles and joins them into one summary with the same formu
 the summaries of the blocks are joined on the host.
 
 ```rust file=problems/max-subarray/cutile/src/main.rs lines=26-84
+
 ```
 
 two things did not work the way the documentation suggested.
@@ -403,21 +431,21 @@ it is checked against kadane on the cpu like the cuda version, on three value ra
 the time is wall-clock around the launch and not cuda events, so it includes the launch itself.
 at 1 GiB that is a few percent of the kernel, and at the smaller sizes it is more.
 
-| values | cutile | cuda |
-| --- | --- | --- |
+| values         | cutile    | cuda             |
+| -------------- | --------- | ---------------- |
 | 2^26 (256 MiB) | 368 GiB/s | 777 to 785 GiB/s |
-| 2^28 (1 GiB) | 380 GiB/s | 793 GiB/s |
+| 2^28 (1 GiB)   | 380 GiB/s | 793 GiB/s        |
 
 it is about half of the cuda version.
 the tile size and the number of blocks matter, and these are the numbers at 1 GiB.
 
-| tile | 1024 blocks | 4096 blocks | 16384 blocks |
-| --- | --- | --- | --- |
-| 256 values | 238 GiB/s | 245 GiB/s | 248 GiB/s |
-| 512 values | 283 GiB/s | 283 GiB/s | 275 GiB/s |
-| 1024 values | 380 GiB/s | 394 GiB/s | 397 GiB/s |
-| 2048 values | 220 GiB/s | 219 GiB/s | 220 GiB/s |
-| 4096 values | 204 GiB/s | 209 GiB/s | 211 GiB/s |
+| tile        | 1024 blocks | 4096 blocks | 16384 blocks |
+| ----------- | ----------- | ----------- | ------------ |
+| 256 values  | 238 GiB/s   | 245 GiB/s   | 248 GiB/s    |
+| 512 values  | 283 GiB/s   | 283 GiB/s   | 275 GiB/s    |
+| 1024 values | 380 GiB/s   | 394 GiB/s   | 397 GiB/s    |
+| 2048 values | 220 GiB/s   | 219 GiB/s   | 220 GiB/s    |
+| 4096 values | 204 GiB/s   | 209 GiB/s   | 211 GiB/s    |
 
 i do not know why it is slower.
 the cuda version was written by hand, with every summary in registers and the joins done with shuffles, and here the compiler makes those choices.
@@ -436,12 +464,14 @@ here it is the run that ends first and, of those, the one that starts first.
 the reference for this is the quadratic version again, and the tests use values between -3 and 3 so that ties are common.
 
 ```rust file=problems/max-subarray/src/lib.rs lines=33-39
+
 ```
 
 kadane's algorithm only has to remember one more thing, where the run it is on began.
 when the run so far is below zero the next value starts a new one, and when the best sum is beaten the start and the end are stored with it.
 
 ```rust file=problems/max-subarray/src/kadane.rs lines=47-71
+
 ```
 
 the other way is to leave the fast version as it is.
@@ -449,16 +479,17 @@ find the sum with `kadane_two_best` or `simd_gather`, then walk the input once m
 that second pass keeps no best sum, only the start, and it stops early.
 
 ```rust file=problems/max-subarray/src/locate.rs lines=8-37
+
 ```
 
 these are cycles per value on the same core and the same data as the earlier steps.
 the clock was a little lower, 4.3 to 4.6 GHz, for the runs of this tangent, and cycles do not depend on it.
 
 | values | kadane | kadane_two_best | kadane_span | kadane_span_two_best | locate_two_best | locate_simd |
-| --- | --- | --- | --- | --- | --- | --- |
-| 16K | 2.00 | 1.23 | 4.05 | 3.38 | 1.90 | 3.92 |
-| 1M | 2.01 | 1.23 | 4.08 | 3.37 | 5.47 | 4.89 |
-| 64M | 2.33 | 1.73 | 4.06 | 3.41 | 6.00 | 5.05 |
+| ------ | ------ | --------------- | ----------- | -------------------- | --------------- | ----------- |
+| 16K    | 2.00   | 1.23            | 4.05        | 3.38                 | 1.90            | 3.92        |
+| 1M     | 2.01   | 1.23            | 4.08        | 3.37                 | 5.47            | 4.89        |
+| 64M    | 2.33   | 1.73            | 4.06        | 3.41                 | 6.00            | 5.05        |
 
 `kadane_span` takes twice as long as `kadane` for one extra variable, 4.1 cycles and 14 instructions per value against 2.0 and 7.5.
 two accumulators help less than before, 3.4 cycles.
@@ -491,6 +522,7 @@ writing the restart with the same compare as kadane gets the branch back, and th
 i changed both at once and did not test whether the mark matters.
 
 ```rust file=problems/max-subarray/src/kadane.rs lines=136-153
+
 ```
 
 the loop is now the compare for the restart and the compare for the best run, and both are branches that are almost never taken.
@@ -505,10 +537,10 @@ jle    next                           ; not beaten
 ```
 
 | values | kadane_span | kadane_span_branch | kadane_span_branch_two_best | locate_branch_two_best | locate_branch_simd |
-| --- | --- | --- | --- | --- | --- |
-| 16K | 4.05 | 2.15 | 2.30 | 1.47 | 3.55 |
-| 1M | 4.08 | 2.27 | 2.26 | 2.73 | 2.47 |
-| 64M | 4.06 | 2.26 | 2.48 | 3.69 | 2.74 |
+| ------ | ----------- | ------------------ | --------------------------- | ---------------------- | ------------------ |
+| 16K    | 4.05        | 2.15               | 2.30                        | 1.47                   | 3.55               |
+| 1M     | 4.08        | 2.27               | 2.26                        | 2.73                   | 2.47               |
+| 64M    | 4.06        | 2.26               | 2.48                        | 3.69                   | 2.74               |
 
 that is 1.8 times faster, and about as fast as `kadane`, which takes 2.0 to 2.4 cycles.
 the start and the end cost 5.5 more instructions per value, 13.0 against 7.5, and the core runs them in the time it was already spending.
@@ -521,10 +553,10 @@ there is a catch, and it is the one from the first step.
 on the data that drifts down, values between -3000 and 1000 at 1M values, the branches are no longer guessed right.
 
 | 1M values, -3000 to 1000 | cycles per value |
-| --- | --- |
-| kadane | 9.5 |
-| kadane_span | 4.1 |
-| kadane_span_branch | 12.9 |
+| ------------------------ | ---------------- |
+| kadane                   | 9.5              |
+| kadane_span              | 4.1              |
+| kadane_span_branch       | 12.9             |
 
 the conditional moves of the slow version do not depend on the data, so on this data it is three times faster than the branch version and more than twice as fast as kadane.
 on the friendly data it is the worst, and the compiler's choice for it was not wrong, only a bet on different data.
@@ -543,6 +575,7 @@ a run is the difference of two running sums, so the best run that ends at a valu
 that is the same formula the cuTile version used inside a tile, and here it is the whole program.
 
 ```text file=problems/max-subarray/uiua/max_subarray.ua lines=1-5
+
 ```
 
 read from the right, `⊂0\+` is the running sums with a zero in front, so a run can start at the first value.
@@ -560,11 +593,11 @@ the first three columns are gpuiua and the last is the uiua interpreter on the i
 the kernel time is the mean of ten runs with the data already on the card, and with copies it includes the copy to the card and the answer back.
 the times are worked out from the throughput the runner printed, which is in brackets.
 
-| values | gpuiua kernel, f32 | gpuiua with copies, f32 | gpuiua kernel, f64 | uiua interpreter |
-| --- | --- | --- | --- | --- |
-| 2^20 (4 MiB) | 0.16 ms (24 to 25 GiB/s) | 1.4 to 1.6 ms (2.4 to 2.9 GiB/s) | 0.14 ms (27 GiB/s) | 12 ms (0.3 GiB/s) |
-| 2^22 (16 MiB) | 0.28 ms (55 GiB/s) | 4.1 ms (3.8 GiB/s) | 0.34 ms (46 GiB/s) | 58 ms (0.3 GiB/s) |
-| 2^24 (64 MiB) | 1.2 ms (52 to 53 GiB/s) | 35 to 39 ms (1.6 to 1.8 GiB/s) | not run | 313 ms (0.2 GiB/s) |
+| values        | gpuiua kernel, f32       | gpuiua with copies, f32          | gpuiua kernel, f64 | uiua interpreter   |
+| ------------- | ------------------------ | -------------------------------- | ------------------ | ------------------ |
+| 2^20 (4 MiB)  | 0.16 ms (24 to 25 GiB/s) | 1.4 to 1.6 ms (2.4 to 2.9 GiB/s) | 0.14 ms (27 GiB/s) | 12 ms (0.3 GiB/s)  |
+| 2^22 (16 MiB) | 0.28 ms (55 GiB/s)       | 4.1 ms (3.8 GiB/s)               | 0.34 ms (46 GiB/s) | 58 ms (0.3 GiB/s)  |
+| 2^24 (64 MiB) | 1.2 ms (52 to 53 GiB/s)  | 35 to 39 ms (1.6 to 1.8 GiB/s)   | not run            | 313 ms (0.2 GiB/s) |
 
 the f64 column stops at 2^23 where it takes 0.8 ms and gives 39 GiB/s.
 at 2^24 the kernel is about 260 times faster than the interpreter, and with the copies it is about 8 times faster.
@@ -585,6 +618,7 @@ the shaders are kept in the project too, the `shaders` directory in the file exp
 this is the second stage, the scan of the whole array.
 
 ```wgsl file=problems/max-subarray/uiua/shaders/stage_2.wgsl lines=31-100
+
 ```
 
 a workgroup of 64 threads takes a block of 16384 values and walks through it in tiles of 2048.
