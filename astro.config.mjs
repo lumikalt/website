@@ -5,7 +5,6 @@ import { unified } from "@astrojs/markdown-remark";
 import remarkMath from "remark-math";
 import remarkDirective from "remark-directive";
 import rehypeKatex from "rehype-katex";
-import rehypeSpanKorean from "./src/utils/rehype-span-korean";
 import rehypeBetterTooltips from "./src/utils/rehype-better-tooltips";
 
 import sitemap from "@astrojs/sitemap";
